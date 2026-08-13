@@ -2944,8 +2944,9 @@
 
   <!-- ── BUTTERCHURN full-page visualizer (2026-08-13, house: "butterchurn on
        kpab.fm too" → same night: "should be like a selection") ───────────
-       OPT-IN: the ✦ VIZ pill in the player controls turns it on; choice is
-       remembered in localStorage. Self-contained: talks to #audioEl only
+       OPT-IN: the ✦ VIZ pill (only while playing) dives straight into
+       fullscreen SWIM; session-only, refresh = clean radio (v4.1: "we
+       dont need two buttons"). Self-contained: talks to #audioEl only
        through its DOM events, never touches the player code. Lazy — the
        ~800KB of butterchurn + presets only load on first activation, so
        everyone else pays nothing. Same-origin /radio.mp3 means WebAudio
@@ -2960,12 +2961,11 @@
     /* stars bow out when the plasma is on stage */
     body:has(#bc-canvas.bc-on) #kpab-space { opacity: 0; }
     .container { position: relative; z-index: 1; transition: opacity .8s ease; }
-    /* ── SWIM mode: panels dissolve, plasma takes the whole screen.
-       Tap 1 = peek (deck over plasma) · tap 2 on empty space = exit · Esc = exit. ── */
+    /* ── SWIM mode: VIZ goes straight here — panels dissolve, plasma
+       takes the whole screen. Any tap/Esc surfaces the deck, plasma
+       keeps swimming behind it. Refresh = clean radio. ── */
     body.bc-lean .container { opacity: 0; pointer-events: none; }
     body.bc-lean #bc-canvas.bc-on { opacity: 1; }
-    body.bc-lean.bc-peek .container { opacity: 1; pointer-events: auto; }
-    body.bc-lean.bc-peek .bc-full { opacity: .85; pointer-events: auto; }
     /* solid decks whenever plasma is on — panels must not drown in it (2026-08-13 night 3) */
     body:has(#bc-canvas.bc-on) :is(.history-toggle, .request-toggle, .mutiny-toggle, .about-toggle, .wall-header, .shout-wall) { background-color: var(--panel); }
     /* subtle hint that fades in after 3s — "tap anywhere to exit" */
@@ -2992,17 +2992,6 @@
       50% { opacity: 0.7; }
       87%, 100% { opacity: 0; }
     }
-    .bc-full {
-      position: fixed;
-      top: calc(14px + var(--safe-top, 0px));
-      right: 14px;
-      z-index: 3;
-      display: none;
-      opacity: .85;
-      transition: opacity .8s ease;
-    }
-    .bc-full.show { display: block; }
-    body.bc-lean .bc-full { opacity: 0; pointer-events: none; }
     .bc-toggle {
       border: 1px solid rgba(0,255,234,0.35);
       background: rgba(6,6,8,0.85);
@@ -3027,8 +3016,7 @@
   </style>
   <canvas id="kpab-space" aria-hidden="true"></canvas>
   <canvas id="bc-canvas" aria-hidden="true"></canvas>
-  <button class="bc-toggle bc-full" id="bcFull" title="Fullscreen visualizer">&#x26F6; FULLSCREEN</button>
-  <div class="bc-hint">tap for controls &middot; esc to exit</div>
+  <div class="bc-hint">tap anywhere to surface</div>
   <script>
   // ─── STAR DRIFT: quickcat.club's "lucky space" calm mode, ported
   // (2026-08-13, house: "quickcat has a starfield... kpab could too?").
@@ -3072,10 +3060,10 @@
     var audio = document.getElementById('audioEl');
     var canvas = document.getElementById('bc-canvas');
     var toggle = document.getElementById('bcToggle');
-    var fullBtn = document.getElementById('bcFull');
     var reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduced) { toggle.style.display = 'none'; return; }
-    var enabled = localStorage.getItem('kpab-viz') === '1';
+    // session-only, no localStorage: refresh is the off switch
+    var enabled = false;
     var viz = null, actx = null, raf = null, presetTimer = null, loading = false, last = 0;
 
     function loadScript(src) {
@@ -3157,16 +3145,14 @@
       // VIZ pill only exists while music plays — a button that does
       // nothing is a broken promise (2026-08-13 night 3)
       toggle.hidden = audio.paused;
-      fullBtn.classList.toggle('show', enabled && !audio.paused);
-      if (!enabled || audio.paused) leanExit();
+      if (audio.paused) leanExit();
     }
 
-    // ── SWIM: the phone-swimming-in-plasma mode.
-    //    Tap 1 = peek (deck floats over full plasma) · tap 2 on empty
-    //    space = exit · FULLSCREEN button in peek dives back under ──
+    // ── SWIM: VIZ dives straight into fullscreen plasma. Any tap or
+    //    Esc surfaces the deck; plasma keeps swimming behind it.
+    //    Tap VIZ again to dive back. Refresh = clean radio. ──
     function leanEnter() {
       document.body.classList.add('bc-lean');
-      document.body.classList.remove('bc-peek');
       // real fullscreen where the platform allows it (Android/desktop);
       // iPhone has no element fullscreen — the dissolved deck is the mode
       var el = document.documentElement;
@@ -3174,37 +3160,24 @@
     }
     function leanExit() {
       if (!document.body.classList.contains('bc-lean')) return;
-      document.body.classList.remove('bc-lean', 'bc-peek');
+      document.body.classList.remove('bc-lean');
       if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () {});
     }
-    fullBtn.addEventListener('click', function (e) {
-      e.stopPropagation();
-      leanEnter();
-    });
-    document.addEventListener('click', function (e) {
-      if (!document.body.classList.contains('bc-lean')) return;
-      if (!document.body.classList.contains('bc-peek')) {
-        document.body.classList.add('bc-peek');
-        return;
-      }
-      // in peek the deck is live — only a tap on dead space exits
-      if (e.target.closest('button, a, input, textarea, select, label')) return;
-      leanExit();
-    });
+    document.addEventListener('click', leanExit);
     addEventListener('keydown', function (e) { if (e.key === 'Escape') leanExit(); });
     // browser's own Esc-from-fullscreen must not strand us in bc-lean
     document.addEventListener('fullscreenchange', function () {
-      if (!document.fullscreenElement) document.body.classList.remove('bc-lean', 'bc-peek');
+      if (!document.fullscreenElement) document.body.classList.remove('bc-lean');
     });
 
     paintToggle();
 
-    toggle.addEventListener('click', function () {
-      enabled = !enabled;
-      localStorage.setItem('kpab-viz', enabled ? '1' : '0');
+    toggle.addEventListener('click', function (e) {
+      e.stopPropagation();   // this click must not immediately surface the deck
+      enabled = true;
       paintToggle();
-      if (enabled && !audio.paused) start();
-      else stop();
+      start();
+      leanEnter();
     });
 
     audio.addEventListener('playing', function () { paintToggle(); if (enabled) start(); });
