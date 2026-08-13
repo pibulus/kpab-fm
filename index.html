@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>KPAB.FM — Pirate Radio</title>
   <meta name="description" content="KPAB.FM — Pirate radio broadcasting from Brunswick. Listen live, request songs from 13,000+ tracks.">
-  <meta name="theme-color" content="#050505">
+  <meta name="theme-color" content="#1e1714">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="KPAB.FM">
@@ -13,16 +13,16 @@
   <meta property="og:description" content="Live pirate radio from Brunswick. 13,000+ tracks. Request songs, vote to skip, no account needed.">
   <meta property="og:type" content="music.radio_station">
   <meta property="og:url" content="https://kpab.fm/">
-  <meta property="og:image" content="https://kpab.fm/icon-512.png">
-  <meta property="og:image:width" content="512">
-  <meta property="og:image:height" content="512">
-  <meta property="og:image:alt" content="KPAB.FM pirate radio logo">
+  <meta property="og:image" content="https://quickcat.club/og/kpab-og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="KPAB.FM — pirate radio from Brunswick">
   <meta property="og:site_name" content="KPAB.FM">
   <meta property="og:locale" content="en_AU">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="KPAB.FM — Pirate Radio">
   <meta name="twitter:description" content="Live pirate radio from Brunswick. 13,000+ tracks. Request songs, vote to skip.">
-  <meta name="twitter:image" content="https://kpab.fm/icon-512.png">
+  <meta name="twitter:image" content="https://quickcat.club/og/kpab-og.png">
   <meta name="robots" content="index, follow">
   <link rel="canonical" href="https://kpab.fm/">
   <link rel="manifest" href="/manifest.json">
@@ -219,14 +219,33 @@
 
     .now-playing-label { display: none; }
 
-    .art-wrapper { position: relative; width: 130px; height: 130px; flex-shrink: 0; }
+    .art-wrapper {
+      position: relative;
+      width: 130px;
+      height: 130px;
+      flex-shrink: 0;
+      display: block;
+      color: inherit;
+      text-decoration: none;
+      cursor: pointer;
+    }
 
     .album-art {
       width: 130px; height: 130px;
       object-fit: cover;
       border: 2px solid #222;
       display: block;
-      transition: border-color 0.4s ease;
+      transition: border-color 0.4s ease, transform 0.2s ease, box-shadow 0.2s ease;
+      transform-origin: center;
+    }
+
+    .art-wrapper:hover .album-art,
+    .art-wrapper:focus-visible .album-art,
+    .art-wrapper:hover .art-placeholder,
+    .art-wrapper:focus-visible .art-placeholder {
+      transform: scale(1.035);
+      border-color: var(--magenta);
+      box-shadow: 0 0 18px rgba(255,0,255,0.22), 0 0 36px rgba(0,255,234,0.12);
     }
 
     .album-art.playing {
@@ -248,6 +267,8 @@
       justify-content: center;
       font-size: 44px;
       color: var(--dim);
+      transition: border-color 0.4s ease, transform 0.2s ease, box-shadow 0.2s ease;
+      transform-origin: center;
     }
 
     .track-info { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
@@ -407,14 +428,6 @@
       animation: vizPulse var(--dur, 0.6s) ease-in-out infinite alternate;
     }
 
-    /* live mode: bars driven by the actual stream via AnalyserNode */
-    .visualizer.live .viz-bar {
-      animation: none;
-      opacity: 0.85;
-      transform-origin: bottom;
-      transition: opacity 200ms ease;
-    }
-
     @keyframes vizIdle {
       from { transform: scaleY(0.08); opacity: 0.1; }
       to   { transform: scaleY(0.25); opacity: 0.2; }
@@ -445,6 +458,34 @@
 
     .listeners-badge { font-size: 11px; color: var(--dim); letter-spacing: 1px; white-space: nowrap; }
     .listeners-count { color: var(--cyan); font-size: 13px; }
+    .share-btn {
+      display: none !important;
+      position: absolute;
+      top: 52px;
+      right: 10px;
+      width: 44px;
+      height: 44px;
+      border: 1px solid rgba(0,255,234,0.35);
+      border-radius: 50%;
+      background: rgba(0,0,0,0.28);
+      color: var(--cyan);
+      font-family: 'VT323', monospace;
+      font-size: 20px;
+      line-height: 1;
+      cursor: pointer;
+      z-index: 10;
+      align-items: center;
+      justify-content: center;
+      transition: border-color 0.2s ease, color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .share-btn:hover {
+      border-color: var(--cyan);
+      color: var(--text);
+      box-shadow: 0 0 14px rgba(0,255,234,0.14);
+    }
+    .share-btn:active { transform: scale(0.95); }
+    .share-btn.copied { border-color: var(--magenta); color: var(--magenta); box-shadow: 0 0 14px rgba(255,0,255,0.18); }
 
     /* HISTORY */
     .history-section { flex: 1; }
@@ -646,6 +687,7 @@
       .visualizer { min-width: 60px; }
       input[type="range"] { width: 60px; }
       .listeners-badge { font-size: 10px; }
+      .share-btn { top: 50px; right: 8px; width: 42px; height: 42px; font-size: 18px; }
       .progress-section { padding: 8px 14px 10px; border-bottom: 1px solid #151515; }
       input[type="range"]::-webkit-slider-thumb { width: 18px; height: 18px; }
       .progress-times { font-size: 13px; }
@@ -661,6 +703,8 @@
 
     /* REQUEST PANEL */
     .request-section { position: relative; }
+    .request-section + .mutiny-section,
+    .mutiny-section + .about-section { margin-top: -8px; }
 
     .request-toggle {
       width: 100%;
@@ -936,7 +980,7 @@
     .request-toast {
       position: absolute;
       bottom: 0; left: 0; right: 0;
-      background: rgba(0,255,234,0.12);
+      background: #020707;
       border-top: 1px solid var(--cyan);
       color: var(--cyan);
       font-family: 'VT323', monospace;
@@ -948,11 +992,12 @@
       transition: transform 0.3s ease;
       pointer-events: none;
       z-index: 10;
+      box-shadow: 0 -10px 28px rgba(0,0,0,0.8), inset 0 1px 0 rgba(0,255,234,0.12);
     }
 
     .request-toast.show { transform: translateY(0); }
     .request-toast.error {
-      background: rgba(255,68,68,0.12);
+      background: #0a0303;
       border-top-color: #ff4444;
       color: #ff4444;
     }
@@ -975,6 +1020,8 @@
       .about-toggle { font-size: 16px; padding: 12px 16px; }
       .msg-toggle { font-size: 16px; padding: 12px 16px; }
       .mutiny-toggle { font-size: 16px; padding: 12px 16px; }
+      .request-section + .mutiny-section,
+      .mutiny-section + .about-section { margin-top: -4px; }
     }
 
     /* TAGLINE */
@@ -1437,7 +1484,7 @@
     /* LOVE BUTTON — animated heart v3 */
     .love-btn {
       position: absolute;
-      top: 18px;
+      top: 12px;
       right: 16px;
       background: none;
       border: none;
@@ -1471,6 +1518,13 @@
     }
     .love-btn:hover .love-heart-wrap svg {
       filter: drop-shadow(0 0 6px rgba(220,60,180,0.45));
+    }
+    .love-btn.loved {
+      opacity: 1;
+      cursor: default;
+    }
+    .love-btn.loved .love-heart-wrap svg {
+      filter: drop-shadow(0 0 12px rgba(220,60,180,0.7));
     }
     .love-btn:active {
       transform: scale(0.9);
@@ -1576,13 +1630,14 @@
         </svg>
       </div>
     </button>
+    <button class="share-btn" id="shareBtn" aria-label="Share current track" title="Share current track" type="button">↗</button>
     <div class="love-sparks" id="loveSparks"></div>
     <section class="now-playing" id="nowPlaying" aria-label="Now playing">
       <span class="now-playing-label">NOW PLAYING</span>
-      <div class="art-wrapper">
+      <a class="art-wrapper" id="artistSearchLink" href="https://www.google.com/search?q=KPAB.FM" target="_blank" rel="noopener" aria-label="Search current artist">
         <img class="album-art" id="albumArt" src="" alt="Album art" style="display:none">
         <div class="art-placeholder" id="artPlaceholder">&#x1F4FB;</div>
-      </div>
+      </a>
       <div class="track-info">
         <div class="signal-lost" id="signalLost">&#x26A1; SIGNAL LOST &#x26A1;</div>
         <div class="track-artist" id="trackArtist">LOADING...</div>
@@ -1606,6 +1661,7 @@
       <button class="play-btn" id="playBtn" aria-label="Play stream" title="Play / Pause">&#x25B6;</button>
       <div class="visualizer" id="visualizer" aria-hidden="true"></div>
       <div class="listeners-badge">&#x1F465; <span class="listeners-count" id="listenerCount">&mdash;</span> listening</div>
+      <button class="bc-toggle" id="bcToggle" aria-pressed="false" title="Background visualizer">&#x2726; VIZ</button>
     </section>
     </div>
 
@@ -1624,7 +1680,7 @@
     </section>
 
         <section class="request-section" id="requestSection">
-      <button class="request-toggle" id="requestToggle" aria-label="Request a song">&#x1F4FB; Request a Song</button>
+      <button class="request-toggle" id="requestToggle" aria-label="Request a song">&#x1F334; Request a Song</button>
       <div class="request-panel" id="requestPanel" aria-label="Song request">
         <div class="request-header">
           <span class="request-title">REQUEST A TRACK</span>
@@ -1697,12 +1753,12 @@
 
           <div class="faq-item">
             <div class="faq-q">WILL IT GO DOWN?</div>
-            <div class="faq-a">Almost certainly. It's an $80 raspberry pi strapped to a hard drive on a desk in my house. It crashes when I look at it funny. But it always comes back. Just chill and come back in halfa. It'll be back soon.</div>
+            <div class="faq-a">Almost certainly. It's an $80 raspberry pi strapped to a hard drive on a desk in my house. It crashes when I look at it funny. But it always comes back. Just chill and come back in halfa.</div>
           </div>
 
           <div class="faq-item">
             <div class="faq-q">WHO MADE THIS?</div>
-            <div class="faq-a">Pablo. Medium sized Mexican-Australian in Brunswick, Melbourne. Card carrying Subgenius. Plays in <a href="https://mesacosa.bandcamp.com/album/el-es-demons" target="_blank" rel="noopener" style="color: var(--cyan); text-decoration: none; border-bottom: 1px solid rgba(0,255,234,0.3);">Mesa Cosa</a>, runs <a href="https://bonesouprules.com" target="_blank" rel="noopener" style="color: var(--cyan); text-decoration: none; border-bottom: 1px solid rgba(0,255,234,0.3);">Bone Soup</a> touring, codes at <a href="https://github.com/pibulus" target="_blank" rel="noopener" style="color: var(--cyan); text-decoration: none; border-bottom: 1px solid rgba(0,255,234,0.3);">GitHub</a>. Part of the <a href="https://quickcat.club" target="_blank" rel="noopener" style="color: var(--cyan); text-decoration: none; border-bottom: 1px solid rgba(0,255,234,0.3);">Quick Cat Club</a>. Pro choice, pro Palestine, pro wrestling. <a href="https://ko-fi.com/madebypablo" target="_blank" rel="noopener" style="color: var(--magenta); text-decoration: none; border-bottom: 1px solid rgba(255,0,255,0.3);">Buy me a coffee</a>.</div>
+            <div class="faq-a">A medium sized Mexican-Australian in Brunswick, Melbourne. Card carrying Subgenius. Plays in <a href="https://mesacosa.bandcamp.com/album/el-es-demons" target="_blank" rel="noopener" style="color: var(--cyan); text-decoration: none; border-bottom: 1px solid rgba(0,255,234,0.3);">Mesa Cosa</a>, runs <a href="https://bonesouprules.com" target="_blank" rel="noopener" style="color: var(--cyan); text-decoration: none; border-bottom: 1px solid rgba(0,255,234,0.3);">Bone Soup</a> touring, and codes at <a href="https://github.com/pibulus" target="_blank" rel="noopener" style="color: var(--cyan); text-decoration: none; border-bottom: 1px solid rgba(0,255,234,0.3);">github.com/pibulus</a>. Pro choice, pro Palestine, pro wrestling.</div>
           </div>
         </div>
       </div>
@@ -1727,7 +1783,7 @@
     </section>
 
     <footer class="footer">
-      <a href="https://github.com/pibulus" target="_blank" rel="noopener" style="color: #444; text-decoration: none;">pibulus</a> &middot; Pi 5 Node &middot; Software is Politics &amp; Free Palestine
+      <span style="color: #444;">source</span> &middot; Pi 5 Node &middot; Software is Politics &amp; Free Palestine
     </footer>
   </div>
 
@@ -1763,7 +1819,10 @@
 
     const API_URL    = '/api/nowplaying/kpab.fm';
     const STREAM_URL = '/radio.mp3';
-    const POLL_MS    = 5000;
+    function streamUrl() {
+      return STREAM_URL + '?_ic2=' + Date.now();
+    }
+    const POLL_MS    = 3000;
 
     let isPlaying    = false;
     let lastSongId   = null;
@@ -1774,9 +1833,22 @@
     let progressTimer = null;
     let lastHistoryKey = '';
     let pollFailCount = 0;
+    let reconnectTimer = null;
+    // The listener's INTENT, separate from the element's state. Phones pause
+    // live streams on their own (network blip, audio-session shuffle) with a
+    // bare `pause` event — no error, no ended. Only the listener's own tap
+    // may clear this; everything else reconnects. (Same lesson as the mic
+    // deadlock: every state needs an exit.)
+    let wantPlaying = false;
+    let reconnectAttempts = 0;
+    let transitionPollTimer = null;
+    let progressAnchorWall = Date.now();
+    let progressAnchorElapsed = 0;
+    let currentMediaPayload = null;
 
     const audioEl        = document.getElementById('audioEl');
     const playBtn        = document.getElementById('playBtn');
+    const artistSearchLink = document.getElementById('artistSearchLink');
     const albumArt       = document.getElementById('albumArt');
     const artPlaceholder = document.getElementById('artPlaceholder');
     const trackArtist    = document.getElementById('trackArtist');
@@ -1790,6 +1862,7 @@
     const progressFill   = document.getElementById('progressFill');
     const timeElapsed    = document.getElementById('timeElapsed');
     const timeDuration   = document.getElementById('timeDuration');
+    const shareBtn       = document.getElementById('shareBtn');
 
     // Visualizer bars
     for (let i = 0; i < 18; i++) {
@@ -1817,25 +1890,91 @@
       } catch (e) { return url; }
     }
 
+    function absoluteUrl(url) {
+      if (!url) return null;
+      try {
+        return new URL(url, window.location.origin).href;
+      } catch (e) { return url; }
+    }
+
+    function artistSearchUrl(song) {
+      const artist = (song?.artist || '').trim();
+      const title = (song?.title || '').trim();
+      const query = artist ? (artist + ' upcoming shows merch') : (title ? title + ' music' : 'KPAB.FM');
+      return 'https://www.google.com/search?q=' + encodeURIComponent(query);
+    }
+
     function escHtml(s) {
       return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
     }
 
-    let lastTickWall = 0;
+    function currentTrackElapsed() {
+      if (!trackDuration) return progressAnchorElapsed || 0;
+      const elapsed = progressAnchorElapsed + ((Date.now() - progressAnchorWall) / 1000);
+      return Math.max(0, Math.min(elapsed, trackDuration));
+    }
+
+    function renderProgress() {
+      trackElapsed = currentTrackElapsed();
+      if (trackDuration > 0) {
+        const pct = (trackElapsed / trackDuration) * 100;
+        progressFill.style.width = pct + '%';
+      }
+      timeElapsed.textContent = fmtTime(trackElapsed);
+      timeDuration.textContent = fmtTime(trackDuration);
+    }
+
     function startProgressTick() {
       clearInterval(progressTimer);
-      lastTickWall = Date.now();
       progressTimer = setInterval(() => {
-        if (trackDuration > 0) {
-          const now = Date.now();
-          const delta = Math.round((now - lastTickWall) / 1000);
-          lastTickWall = now;
-          trackElapsed = Math.min(trackElapsed + delta, trackDuration);
-          const pct = (trackElapsed / trackDuration) * 100;
-          progressFill.style.width = pct + '%';
-          timeElapsed.textContent = fmtTime(trackElapsed);
-        }
+        renderProgress();
       }, 1000);
+    }
+
+    function scheduleTransitionPoll() {
+      clearTimeout(transitionPollTimer);
+      if (!trackDuration) return;
+      const remainingMs = Math.max(250, (trackDuration - currentTrackElapsed() + 0.35) * 1000);
+      transitionPollTimer = setTimeout(() => {
+        poll();
+        transitionPollTimer = setTimeout(poll, 1200);
+      }, Math.min(remainingMs, 30000));
+    }
+
+    function setProgressFromNowPlaying(np) {
+      trackDuration = Number(np.duration) || 0;
+      progressAnchorElapsed = Number(np.elapsed) || 0;
+      progressAnchorWall = Date.now();
+      renderProgress();
+      scheduleTransitionPoll();
+    }
+
+    function pushMediaSession(payload = currentMediaPayload) {
+      if (!payload || !('mediaSession' in navigator)) return;
+      const artSrc = absoluteUrl(payload.artUrl || '/icon-512.png');
+      const artwork = [
+        { src: artSrc, sizes: '96x96', type: payload.artType },
+        { src: artSrc, sizes: '128x128', type: payload.artType },
+        { src: artSrc, sizes: '192x192', type: payload.artType },
+        { src: artSrc, sizes: '256x256', type: payload.artType },
+        { src: artSrc, sizes: '384x384', type: payload.artType },
+        { src: artSrc, sizes: '512x512', type: payload.artType }
+      ];
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: payload.title || 'KPAB.FM',
+        artist: payload.artist || 'Pirate Radio',
+        album: payload.album || 'KPAB.FM',
+        artwork
+      });
+      if (typeof navigator.mediaSession.setPositionState === 'function' && trackDuration > 0) {
+        try {
+          navigator.mediaSession.setPositionState({
+            duration: trackDuration,
+            playbackRate: 1,
+            position: currentTrackElapsed()
+          });
+        } catch (e) {}
+      }
     }
 
     function updateNowPlaying(data) {
@@ -1856,14 +1995,7 @@
 
       if (!song) return;
 
-      // Update progress from API
-      trackElapsed = np.elapsed || 0;
-      trackDuration = np.duration || 0;
-      timeElapsed.textContent = fmtTime(trackElapsed);
-      timeDuration.textContent = fmtTime(trackDuration);
-      if (trackDuration > 0) {
-        progressFill.style.width = ((trackElapsed / trackDuration) * 100) + '%';
-      }
+      setProgressFromNowPlaying(np);
 
       const songId = song.id || song.title;
 
@@ -1883,9 +2015,7 @@
         progressFill.style.width = '0%';
         requestAnimationFrame(() => {
           progressFill.style.transition = 'width 1s linear';
-          if (trackDuration > 0) {
-            progressFill.style.width = ((trackElapsed / trackDuration) * 100) + '%';
-          }
+          renderProgress();
         });
 
         startProgressTick();
@@ -1933,25 +2063,17 @@
           artPlaceholder.style.display = 'flex';
         }
 
-        // Update Media Session for lock screen / notification controls
-        if ('mediaSession' in navigator) {
-          const msArt = artUrl
-            ? [
-                { src: artUrl, sizes: '96x96', type: 'image/jpeg' },
-                { src: artUrl, sizes: '128x128', type: 'image/jpeg' },
-                { src: artUrl, sizes: '192x192', type: 'image/jpeg' },
-                { src: artUrl, sizes: '256x256', type: 'image/jpeg' },
-                { src: artUrl, sizes: '384x384', type: 'image/jpeg' },
-                { src: artUrl, sizes: '512x512', type: 'image/jpeg' }
-              ]
-            : [{ src: '/icon-512.png', sizes: '512x512', type: 'image/png' }];
-          navigator.mediaSession.metadata = new MediaMetadata({
-            title: song.title || 'KPAB.FM',
-            artist: song.artist || 'Pirate Radio',
-            album: song.album || 'KPAB.FM',
-            artwork: msArt
-          });
-        }
+        currentMediaPayload = {
+          title: song.title || 'KPAB.FM',
+          artist: song.artist || 'Pirate Radio',
+          album: song.album || 'KPAB.FM',
+          artUrl: artUrl || '/icon-512.png',
+          artType: artUrl ? 'image/jpeg' : 'image/png'
+        };
+        artistSearchLink.href = artistSearchUrl(song);
+        artistSearchLink.setAttribute('aria-label', 'Search ' + (song.artist || song.title || 'this track'));
+        pushMediaSession();
+        updateLoveStateForSong();
       }
 
       if (history.length > 0) {
@@ -2049,6 +2171,7 @@
       timeElapsed.textContent = '--:--';
       timeDuration.textContent = '--:--';
       progressFill.style.width = '0%';
+      clearTimeout(transitionPollTimer);
     }
 
     async function poll() {
@@ -2075,6 +2198,19 @@
     function startPolling() { poll(); pollTimer = setInterval(poll, POLL_MS); }
 
     audioEl.volume = 0.8;
+
+    function fadeVolume(from, to, duration) {
+      const steps = 20;
+      const interval = duration / steps;
+      const delta = (to - from) / steps;
+      let step = 0;
+      audioEl.volume = Math.max(0, Math.min(1, from));
+      const t = setInterval(() => {
+        step++;
+        audioEl.volume = Math.max(0, Math.min(1, from + delta * step));
+        if (step >= steps) clearInterval(t);
+      }, interval);
+    }
 
     const playerChassis = document.getElementById('playerChassis');
 
@@ -2103,32 +2239,99 @@
 
     playBtn.addEventListener('click', () => {
       if (isPlaying) {
+        wantPlaying = false;
         audioEl.pause();
         audioEl.src = '';
         setPlaying(false);
       } else {
-        audioEl.src = STREAM_URL;
+        wantPlaying = true;
+        reconnectAttempts = 0;
+        audioEl.src = streamUrl();
         audioEl.load();
         playBtn.textContent = '...';
         playBtn.disabled = true;
         const p = audioEl.play();
-        if (p !== undefined) p.then(() => { playBtn.disabled = false; setPlaying(true); }).catch(() => { playBtn.disabled = false; playBtn.textContent = '\u25B6'; setPlaying(false); });
+        if (p !== undefined) p.then(() => { playBtn.disabled = false; setPlaying(true); }).catch(() => { playBtn.disabled = false; playBtn.textContent = '\u25B6'; wantPlaying = false; setPlaying(false); });
       }
     });
 
     audioEl.addEventListener('playing', () => {
+      reconnectAttempts = 0;
       setPlaying(true);
-      // Re-push metadata to lock screen on play — iOS often drops it on reconnect
-      if ('mediaSession' in navigator && navigator.mediaSession.metadata) {
-        const m = navigator.mediaSession.metadata;
-        navigator.mediaSession.metadata = new MediaMetadata({
-          title: m.title, artist: m.artist, album: m.album, artwork: Array.from(m.artwork)
-        });
-      }
+      poll();
+      pushMediaSession();
     });
-    audioEl.addEventListener('pause', () => setPlaying(false));
-    audioEl.addEventListener('ended', () => setPlaying(false));
-    audioEl.addEventListener('error', () => setPlaying(false));
+    audioEl.addEventListener('pause', () => {
+      // Not the listener's tap (that clears wantPlaying first) \u2014 the phone
+      // paused us. Pick the stream back up instead of sulking.
+      if (wantPlaying && audioEl.src) scheduleStreamReconnect(1500);
+      else setPlaying(false);
+    });
+    audioEl.addEventListener('ended', () => {
+      if (wantPlaying) scheduleStreamReconnect(2000);
+      else setPlaying(false);
+    });
+    audioEl.addEventListener('error', () => {
+      if (wantPlaying) scheduleStreamReconnect(2000);
+      else setPlaying(false);
+    });
+
+    function shareTrackText() {
+      const track = lastSongText || 'KPAB.FM';
+      return 'Listening to ' + track + ' on KPAB.FM';
+    }
+
+    function flashShareLabel(label) {
+      const old = shareBtn.textContent;
+      shareBtn.textContent = label;
+      shareBtn.classList.add('copied');
+      setTimeout(() => {
+        shareBtn.textContent = old;
+        shareBtn.classList.remove('copied');
+      }, 1600);
+    }
+
+    async function shareCurrentTrack() {
+      const shareData = {
+        title: 'KPAB.FM',
+        text: shareTrackText(),
+        url: window.location.origin + '/'
+      };
+      try {
+        if (navigator.share) {
+          await navigator.share(shareData);
+          return;
+        }
+        await navigator.clipboard.writeText(shareData.text + ' ' + shareData.url);
+        flashShareLabel('COPIED');
+      } catch (e) {
+        if (e && e.name === 'AbortError') return;
+        flashShareLabel('NOPE');
+      }
+    }
+
+    shareBtn.addEventListener('click', shareCurrentTrack);
+
+    function scheduleStreamReconnect(ms) {
+      if (reconnectTimer || !wantPlaying) return;
+      setPlaying(false);
+      reconnectTimer = setTimeout(() => {
+        reconnectTimer = null;
+        if (!wantPlaying) return;
+        reconnectAttempts++;
+        audioEl.src = streamUrl();
+        audioEl.play().catch(() => {
+          // keep trying with a gentle backoff — it's radio, the listener
+          // asked for sound and we owe them sound. Give up after ~20 goes.
+          if (wantPlaying && reconnectAttempts < 20) {
+            scheduleStreamReconnect(Math.min(15000, 2000 * reconnectAttempts));
+          } else {
+            wantPlaying = false;
+            setPlaying(false);
+          }
+        });
+      }, ms);
+    }
 
 
     // Media Session API for lock screen / notification controls
@@ -2140,6 +2343,11 @@
         if (isPlaying) playBtn.click();
       });
     }
+
+    window.addEventListener('pageshow', () => {
+      poll();
+      pushMediaSession();
+    });
 
     startPolling();
     startProgressTick();
@@ -2165,10 +2373,10 @@
       const isOpen = requestPanel.classList.contains('open');
       if (isOpen) {
         requestPanel.classList.remove('open');
-        requestToggle.innerHTML = '&#x1F4FB; Request a Song';
+        requestToggle.innerHTML = '&#x1F334; Request a Song';
       } else {
         requestPanel.classList.add('open');
-        requestToggle.innerHTML = '&#x1F4FB; Close Requests';
+        requestToggle.innerHTML = '&#x1F334; Close Requests';
         setTimeout(() => {
           requestSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
           requestSearch.focus();
@@ -2180,14 +2388,14 @@
     requestToggle.addEventListener('click', toggleRequestPanel);
     requestClose.addEventListener('click', () => {
       requestPanel.classList.remove('open');
-      requestToggle.innerHTML = '&#x1F4FB; Request a Song';
+      requestToggle.innerHTML = '&#x1F334; Request a Song';
     });
 
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
       if (requestPanel.classList.contains('open')) {
         requestPanel.classList.remove('open');
-        requestToggle.innerHTML = '&#x1F4FB; Request a Song';
+        requestToggle.innerHTML = '&#x1F334; Request a Song';
       }
       const aboutPanel = document.getElementById('aboutPanel');
       if (aboutPanel && aboutPanel.classList.contains('open')) {
@@ -2348,11 +2556,13 @@
 
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
+        pushMediaSession();
+      } else {
         clearInterval(pollTimer);
         clearInterval(progressTimer);
-      } else {
         startPolling();
         startProgressTick();
+        pushMediaSession();
       }
     });
 
@@ -2375,21 +2585,29 @@
     const shoutList = document.getElementById('shoutList');
     let shoutsInterval = null;
 
+    function formatShoutTime(ts) {
+      const d = new Date(ts * 1000);
+      const date = d.getDate() + '|' + (d.getMonth() + 1);
+      const time = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+      return date + ' ' + time;
+    }
+
     async function loadShouts() {
       try {
         const res = await fetch('/msg/shouts.json');
         if (!res.ok) return;
         const shouts = await res.json();
+        const visibleShouts = shouts.filter(s => !s.hidden);
         const countEl = document.getElementById('wallCount');
-        if (countEl) countEl.textContent = shouts.length + ' msg' + (shouts.length !== 1 ? 's' : '');
-        if (shouts.length === 0) {
+        if (countEl) countEl.textContent = visibleShouts.length + ' msg' + (visibleShouts.length !== 1 ? 's' : '');
+        if (visibleShouts.length === 0) {
           shoutList.innerHTML = '<div style="padding:48px 16px;text-align:center;color:rgba(0,255,234,0.25);font-style:italic">// no transmissions yet</div>';
         } else {
-          shoutList.innerHTML = shouts.map(s => `
+          shoutList.innerHTML = visibleShouts.map(s => `
             <div class="shout-item">
               <div class="shout-header">
                 <span class="shout-name">${escHtml(s.n)}</span>
-                <span class="shout-time">${new Date(s.t * 1000).toLocaleTimeString([], {hour: "2-digit", minute:"2-digit"})}</span>
+                <span class="shout-time">${formatShoutTime(s.t)}</span>
               </div>
               <div class="shout-msg">${escHtml(s.m)}</div>
               ${s.track ? `<div class="shout-track">\u266B ${escHtml(s.track)}</div>` : ''}
@@ -2449,7 +2667,7 @@
 
     // Register service worker for PWA
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('/sw.js').catch(() => {});
+      navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => {}); // relative: works at kpab.fm/ AND quickcat.club/kpab/
     }
 
     // === MUTINY SKIP SYSTEM ===
@@ -2511,6 +2729,9 @@
       if (mutinyCooldown) return;
       mutinyFire.disabled = true;
       mutinyFire.textContent = '...';
+      // Small pre-fire pause gives the interaction a bit of radio-style ceremony
+      // without reintroducing any local stream bounce logic.
+      await new Promise(resolve => setTimeout(resolve, 650));
       try {
         const res = await fetch('/mutiny/mutiny', { method: 'POST' });
         const data = await res.json();
@@ -2524,17 +2745,16 @@
           mutinyToggle.innerHTML = '&#x2620; SKIPPED!';
           showMutinyToast('Track walked the plank.');
           setTimeout(() => setMutinyCooldown(data.remaining || 600), 1500);
-          // Bounce the stream so audio catches up with the track change
-          if (isPlaying) {
-            setTimeout(() => {
-              audioEl.src = '';
-              audioEl.src = STATION.streamUrl + '?t=' + Date.now();
-              audioEl.load();
-              audioEl.play().catch(() => {});
-            }, 600);
-          }
-          // Immediately poll for new metadata
-          setTimeout(() => poll(), 800);
+          // Backend skip is the source of truth. Do not locally pause/reconnect here
+          // or the browser can fight the live stream transition and create a double-skip feel.
+          if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
+          // Fade out, let the stream switch, fade back in.
+          fadeVolume(audioEl.volume, 0, 400);
+          setTimeout(() => fadeVolume(0, 0.8, 600), 900);
+          // Refresh metadata shortly after the skip, then again once the stream settles.
+          poll();
+          setTimeout(() => poll(), 1200);
+          setTimeout(() => poll(), 2500);
         } else {
           showMutinyToast(data.message || 'Mutiny failed. Radio resists.');
           mutinyFire.innerHTML = '&#x2620; WALK THE PLANK';
@@ -2569,8 +2789,9 @@
     const loveFill = document.getElementById('loveHeartFill');
     const loveSparks = document.getElementById('loveSparks');
     let loveLevel = 0;
-    const loveMax = 10;
+    const loveMax = 1;
     let lovePopped = false;
+    let lovePending = false;
     let loveScl = 1;
     let loveVel = 0;
     let loveTarget = 1;
@@ -2641,36 +2862,67 @@
       loveSvg.style.filter = 'drop-shadow(0 0 18px rgba(220,60,180,0.8))';
       setTimeout(function() { loveTarget = 0; loveVel = -0.1; loveBurst(); }, 380);
       setTimeout(function() {
-        loveLevel = 0; lovePopped = false; loveUpdateFill();
-        loveScl = 0; loveVel = 0; loveTarget = 1; loveStartSpring(1);
+        lovePopped = false;
+        loveLevel = loveMax;
+        loveUpdateFill();
+        loveScl = 0.95; loveVel = 0; loveTarget = 1; loveStartSpring(1);
       }, 1400);
     }
 
-    // Restore state from localStorage
-    if (localStorage.getItem('kpab-love')) {
-      loveLevel = loveMax;
+    const loveStoreKey = 'kpab-loved-songs';
+    localStorage.removeItem('kpab-love');
+
+    function lovedSongs() {
+      try {
+        return JSON.parse(localStorage.getItem(loveStoreKey) || '{}') || {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function setSongLoved(songId, value) {
+      if (!songId) return;
+      const songs = lovedSongs();
+      if (value) songs[songId] = Date.now();
+      else delete songs[songId];
+      localStorage.setItem(loveStoreKey, JSON.stringify(songs));
+    }
+
+    function isSongLoved(songId) {
+      return !!(songId && lovedSongs()[songId]);
+    }
+
+    function updateLoveStateForSong() {
+      lovePending = false;
+      lovePopped = false;
+      const loved = isSongLoved(lastSongId);
+      loveLevel = loved ? loveMax : 0;
+      loveBtn.classList.toggle('loved', loved);
+      loveBtn.disabled = loved;
+      loveBtn.setAttribute('aria-label', loved ? 'Loved this track' : 'Show this track some love');
+      loveBtn.setAttribute('aria-pressed', loved ? 'true' : 'false');
       loveUpdateFill();
     }
 
     loveBtn.addEventListener('click', () => {
-      localStorage.setItem('kpab-love', '1');
-      // Send heart to backend
-      if (lastSongId) {
-        fetch('/hearts/love', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ song_id: lastSongId, song_text: lastSongText })
-        }).catch(() => {});
-      }
-      if (lovePopped) return;
-      loveLevel++;
-      if (loveLevel >= loveMax) {
-        loveUpdateFill();
-        lovePop();
-      } else {
-        loveUpdateFill();
-        loveKick();
-      }
+      if (!lastSongId || lovePending || isSongLoved(lastSongId)) return;
+      lovePending = true;
+      setSongLoved(lastSongId, true);
+      loveBtn.classList.add('loved');
+      loveBtn.disabled = true;
+      loveBtn.setAttribute('aria-label', 'Loved this track');
+      loveBtn.setAttribute('aria-pressed', 'true');
+      loveLevel = loveMax;
+      loveUpdateFill();
+      lovePop();
+      fetch('/hearts/love', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ song_id: lastSongId, song_text: lastSongText })
+      }).then(res => {
+        if (!res.ok && res.status !== 429) console.warn('[KPAB] Heart failed:', res.status);
+      }).catch(err => console.warn('[KPAB] Heart failed:', err.message))
+        .finally(() => { lovePending = false; });
       if (navigator.vibrate) navigator.vibrate(12);
     });
     loveBtn.addEventListener('mouseenter', function() {
@@ -2679,108 +2931,287 @@
     loveBtn.addEventListener('mouseleave', function() {
       if (!lovePopped) loveStartSpring(1);
     });
-    loveUpdateFill();
+    updateLoveStateForSong();
 
     // Haptic feedback — subtle vibration on interactive taps
     function haptic(ms) { if (navigator.vibrate) navigator.vibrate(ms); }
-    document.querySelectorAll('.play-btn, .request-toggle, .about-toggle, .mutiny-toggle, .msg-send, .mutiny-fire, .history-action-btn').forEach(el => {
+    document.querySelectorAll('.play-btn, .share-btn, .request-toggle, .about-toggle, .mutiny-toggle, .msg-send, .mutiny-fire, .history-action-btn').forEach(el => {
       el.addEventListener('touchstart', () => haptic(8), { passive: true });
     });
     // Stronger haptic on play button
     playBtn.addEventListener('touchstart', () => haptic(15), { passive: true });
   </script>
 
+  <!-- ── BUTTERCHURN full-page visualizer (2026-08-13, house: "butterchurn on
+       kpab.fm too" → same night: "should be like a selection") ───────────
+       OPT-IN: the ✦ VIZ pill in the player controls turns it on; choice is
+       remembered in localStorage. Self-contained: talks to #audioEl only
+       through its DOM events, never touches the player code. Lazy — the
+       ~800KB of butterchurn + presets only load on first activation, so
+       everyone else pays nothing. Same-origin /radio.mp3 means WebAudio
+       stays untainted (the CORS trap tv.quickcat.club needed a proxy for).
+       Runs only while enabled AND playing; preset roulette every 30s. -->
+  <style>
+    #bc-canvas { position: fixed; inset: 0; width: 100%; height: 100%;
+      z-index: 0; pointer-events: none; opacity: 0; transition: opacity 1.4s ease; }
+    #bc-canvas.bc-on { opacity: .5; }
+    #kpab-space { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      transition: opacity 1.4s ease; }
+    /* stars bow out when the plasma is on stage */
+    body:has(#bc-canvas.bc-on) #kpab-space { opacity: 0; }
+    .container { position: relative; z-index: 1; transition: opacity .8s ease; }
+    /* ── SWIM mode: panels dissolve, plasma takes the whole screen.
+       Tap 1 = peek (deck over plasma) · tap 2 on empty space = exit · Esc = exit. ── */
+    body.bc-lean .container { opacity: 0; pointer-events: none; }
+    body.bc-lean #bc-canvas.bc-on { opacity: 1; }
+    body.bc-lean.bc-peek .container { opacity: 1; pointer-events: auto; }
+    body.bc-lean.bc-peek .bc-full { opacity: .85; pointer-events: auto; }
+    /* solid decks whenever plasma is on — panels must not drown in it (2026-08-13 night 3) */
+    body:has(#bc-canvas.bc-on) :is(.history-toggle, .request-toggle, .mutiny-toggle, .about-toggle, .wall-header, .shout-wall) { background-color: var(--panel); }
+    /* subtle hint that fades in after 3s — "tap anywhere to exit" */
+    .bc-hint {
+      position: fixed;
+      top: calc(24px + var(--safe-top, 0px));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 4;
+      font-family: 'VT323', monospace;
+      font-size: 14px;
+      letter-spacing: 2px;
+      color: rgba(0,255,234,0.6);
+      text-shadow: 0 0 8px rgba(0,255,234,0.4);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 1s ease;
+    }
+    body.bc-lean .bc-hint {
+      animation: bcHintFade 8s ease-in-out forwards;
+    }
+    @keyframes bcHintFade {
+      0%, 37% { opacity: 0; }
+      50% { opacity: 0.7; }
+      87%, 100% { opacity: 0; }
+    }
+    .bc-full {
+      position: fixed;
+      top: calc(14px + var(--safe-top, 0px));
+      right: 14px;
+      z-index: 3;
+      display: none;
+      opacity: .85;
+      transition: opacity .8s ease;
+    }
+    .bc-full.show { display: block; }
+    body.bc-lean .bc-full { opacity: 0; pointer-events: none; }
+    .bc-toggle {
+      border: 1px solid rgba(0,255,234,0.35);
+      background: rgba(6,6,8,0.85);
+      color: var(--cyan);
+      font-family: 'VT323', monospace;
+      font-size: 15px;
+      letter-spacing: 2px;
+      padding: 11px 16px;
+      min-height: 44px;
+      cursor: pointer;
+      transition: border-color 0.2s ease, color 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .bc-toggle:hover { border-color: var(--cyan); box-shadow: 0 0 12px rgba(0,255,234,0.14); }
+    .bc-toggle:active { transform: scale(0.93); }
+    .bc-toggle.on {
+      border-color: var(--magenta);
+      color: var(--magenta);
+      box-shadow: 0 0 14px rgba(255,0,255,0.22);
+      text-shadow: 0 0 8px rgba(255,0,255,0.4);
+    }
+  </style>
+  <canvas id="kpab-space" aria-hidden="true"></canvas>
+  <canvas id="bc-canvas" aria-hidden="true"></canvas>
+  <button class="bc-toggle bc-full" id="bcFull" title="Fullscreen visualizer">&#x26F6; FULLSCREEN</button>
+  <div class="bc-hint">tap for controls &middot; esc to exit</div>
   <script>
-    /* ── 🎚️ LIVE VIZ — the 18 bars hear the actual stream ──
-       Additive layer: hooks the existing #audioEl / #visualizer by id and
-       only takes over (`.live` class) when real frequency data flows.
-       Falls back to the CSS pulse if the stream host won't share data. */
-    (function () {
-      const audioEl = document.getElementById('audioEl');
-      const visualizer = document.getElementById('visualizer');
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!audioEl || !visualizer || !AC) return;
-
-      let ctx = null, analyser = null, data = null, rafId = null;
-      let silentSince = 0, corsFallback = false;
-
-      // Ask for CORS-readable stream data up front (before any src is set).
-      audioEl.crossOrigin = 'anonymous';
-
-      // If the stream host doesn't send CORS headers, playback errors here —
-      // retry once opaque (audio works, CSS pulse keeps the vibe).
-      audioEl.addEventListener('error', () => {
-        if (corsFallback || !audioEl.crossOrigin || ctx) return;
-        corsFallback = true;
-        audioEl.removeAttribute('crossorigin');
-        if (audioEl.getAttribute('src')) {
-          audioEl.src = audioEl.getAttribute('src');
-          audioEl.play().catch(() => {});
-        }
-      });
-
-      function ensureGraph() {
-        if (ctx) return true;
-        try {
-          ctx = new AC();
-          const src = ctx.createMediaElementSource(audioEl);
-          analyser = ctx.createAnalyser();
-          analyser.fftSize = 64; // 32 bins — plenty for 18 bars
-          analyser.smoothingTimeConstant = 0.75;
-          src.connect(analyser);
-          analyser.connect(ctx.destination);
-          data = new Uint8Array(analyser.frequencyBinCount);
-          return true;
-        } catch (e) { ctx = null; return false; }
+  // ─── STAR DRIFT: quickcat.club's "lucky space" calm mode, ported
+  // (2026-08-13, house: "quickcat has a starfield... kpab could too?").
+  // Drift mode only — warp would fight the radio's chill. KPAB tints.
+  // Bows out (CSS fade) whenever butterchurn takes the stage.
+  (function () {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var canvas = document.getElementById('kpab-space');
+    var ctx = canvas.getContext('2d');
+    var W, H, tick = 0, field = [];
+    var TINTS = ['255,255,255', '255,255,255', '0,255,234', '255,0,255'];
+    function resize() { W = canvas.width = innerWidth; H = canvas.height = innerHeight; }
+    resize();
+    addEventListener('resize', resize);
+    var n = innerWidth < 640 ? 70 : 130;
+    for (var i = 0; i < n; i++) field.push({
+      x: Math.random() * W, y: Math.random() * H,
+      r: 0.4 + Math.random() * 1.5,
+      p: Math.random() * Math.PI * 2,
+      sp: 0.008 + Math.random() * 0.03,
+      t: TINTS[(Math.random() * TINTS.length) | 0]
+    });
+    (function step() {
+      tick++;
+      ctx.clearRect(0, 0, W, H);
+      for (var i = 0; i < field.length; i++) {
+        var s = field[i];
+        s.x -= 0.05; s.y += 0.025;
+        if (s.x < -4) s.x = W + 4;
+        if (s.y > H + 4) s.y = -4;
+        var tw = 0.15 + 0.45 * Math.abs(Math.sin(tick * s.sp + s.p));
+        ctx.fillStyle = 'rgba(' + s.t + ',' + tw + ')';
+        ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.2832); ctx.fill();
       }
-
-      function frame(now) {
-        rafId = requestAnimationFrame(frame);
-        analyser.getByteFrequencyData(data);
-        const bars = visualizer.children;
-        const n = bars.length;
-        let sum = 0;
-        for (let i = 0; i < n; i++) {
-          // ease the spread toward low-mid bins where the music lives
-          const bin = Math.min(data.length - 1,
-            1 + Math.floor(Math.pow(i / n, 1.4) * (data.length * 0.8)));
-          const v = data[bin] / 255;
-          sum += v;
-          bars[i].style.transform = 'scaleY(' + Math.max(0.08, v).toFixed(3) + ')';
-        }
-        if (sum === 0) {
-          if (!silentSince) silentSince = now;
-          if (now - silentSince > 3000) stopLive(); // opaque data — CSS pulse takes it
-        } else {
-          silentSince = 0;
-          visualizer.classList.add('live');
-        }
-      }
-
-      function startLive() {
-        if (corsFallback || rafId) return;
-        if (!ensureGraph()) return;
-        if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-        silentSince = 0;
-        rafId = requestAnimationFrame(frame);
-      }
-
-      function stopLive() {
-        if (rafId) cancelAnimationFrame(rafId);
-        rafId = null;
-        visualizer.classList.remove('live');
-        for (const b of visualizer.children) b.style.transform = '';
-      }
-
-      audioEl.addEventListener('playing', startLive);
-      audioEl.addEventListener('pause', stopLive);
-      audioEl.addEventListener('ended', stopLive);
-      document.addEventListener('visibilitychange', () => {
-        if (document.hidden) {
-          if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
-        } else if (!audioEl.paused) startLive();
-      });
+      requestAnimationFrame(step);
     })();
+  })();
+  </script>
+  <script>
+  (function () {
+    var audio = document.getElementById('audioEl');
+    var canvas = document.getElementById('bc-canvas');
+    var toggle = document.getElementById('bcToggle');
+    var fullBtn = document.getElementById('bcFull');
+    var reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) { toggle.style.display = 'none'; return; }
+    var enabled = localStorage.getItem('kpab-viz') === '1';
+    var viz = null, actx = null, raf = null, presetTimer = null, loading = false, last = 0;
+
+    function loadScript(src) {
+      return new Promise(function (res, rej) {
+        var s = document.createElement('script');
+        s.src = src; s.onload = res; s.onerror = rej;
+        document.head.appendChild(s);
+      });
+    }
+
+    function size() {
+      // ponytail: render at 75% and let CSS upscale — plasma doesn't need
+      // retina, batteries do
+      var w = Math.floor(innerWidth * 0.75), h = Math.floor(innerHeight * 0.75);
+      canvas.width = w; canvas.height = h;
+      if (viz) viz.setRendererSize(w, h);
+    }
+
+    function nextPreset() {
+      var P = window.butterchurnPresets;
+      var packs = P && (P.default || P);
+      if (!packs || !viz) return;
+      var all = packs.getPresets ? packs.getPresets() : packs;
+      var keys = Object.keys(all);
+      viz.loadPreset(all[keys[Math.floor(Math.random() * keys.length)]], 2.7);
+    }
+
+    function frame(ts) {
+      raf = requestAnimationFrame(frame);
+      if (ts - last < 33) return;   // ~30fps
+      last = ts;
+      viz.render();
+    }
+
+    function resume() {
+      if (actx && actx.state === 'suspended') actx.resume();
+      canvas.classList.add('bc-on');
+      if (viz && !raf) raf = requestAnimationFrame(frame);
+      if (!presetTimer) presetTimer = setInterval(nextPreset, 30000);
+    }
+
+    function stop() {
+      canvas.classList.remove('bc-on');
+      if (raf) { cancelAnimationFrame(raf); raf = null; }
+      if (presetTimer) { clearInterval(presetTimer); presetTimer = null; }
+    }
+
+    function start() {
+      if (viz) { resume(); return; }
+      if (loading) return;
+      loading = true;
+      // self-hosted in /vendor (2026-08-13 night 2): jsdelivr got
+      // ERR_BLOCKED_BY_CLIENT'd by an ad blocker in the field — first-party
+      // files dodge every blocklist AND honour the sovereignty clause.
+      // We don't rent our plasma.
+      Promise.all([
+        loadScript('/vendor/butterchurn.min.js'),
+        loadScript('/vendor/butterchurnPresets.min.js')
+      ]).then(function () {
+        var BC = window.butterchurn.default || window.butterchurn;
+        actx = new (window.AudioContext || window.webkitAudioContext)();
+        // one-shot per element — and MUST reconnect to destination or the
+        // radio goes silent the moment the graph claims it
+        var src = actx.createMediaElementSource(audio);
+        src.connect(actx.destination);
+        size();
+        viz = BC.createVisualizer(actx, canvas, { width: canvas.width, height: canvas.height });
+        viz.connectAudio(src);
+        nextPreset();
+        resume();
+      }).catch(function () {
+        loading = false;   // CDN unreachable: the radio just plays undecorated
+      });
+    }
+
+    function paintToggle() {
+      toggle.classList.toggle('on', enabled);
+      toggle.setAttribute('aria-pressed', enabled ? 'true' : 'false');
+      // VIZ pill only exists while music plays — a button that does
+      // nothing is a broken promise (2026-08-13 night 3)
+      toggle.hidden = audio.paused;
+      fullBtn.classList.toggle('show', enabled && !audio.paused);
+      if (!enabled || audio.paused) leanExit();
+    }
+
+    // ── SWIM: the phone-swimming-in-plasma mode.
+    //    Tap 1 = peek (deck floats over full plasma) · tap 2 on empty
+    //    space = exit · FULLSCREEN button in peek dives back under ──
+    function leanEnter() {
+      document.body.classList.add('bc-lean');
+      document.body.classList.remove('bc-peek');
+      // real fullscreen where the platform allows it (Android/desktop);
+      // iPhone has no element fullscreen — the dissolved deck is the mode
+      var el = document.documentElement;
+      if (el.requestFullscreen && !document.fullscreenElement) el.requestFullscreen({ navigationUI: 'hide' }).catch(function () {});
+    }
+    function leanExit() {
+      if (!document.body.classList.contains('bc-lean')) return;
+      document.body.classList.remove('bc-lean', 'bc-peek');
+      if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () {});
+    }
+    fullBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      leanEnter();
+    });
+    document.addEventListener('click', function (e) {
+      if (!document.body.classList.contains('bc-lean')) return;
+      if (!document.body.classList.contains('bc-peek')) {
+        document.body.classList.add('bc-peek');
+        return;
+      }
+      // in peek the deck is live — only a tap on dead space exits
+      if (e.target.closest('button, a, input, textarea, select, label')) return;
+      leanExit();
+    });
+    addEventListener('keydown', function (e) { if (e.key === 'Escape') leanExit(); });
+    // browser's own Esc-from-fullscreen must not strand us in bc-lean
+    document.addEventListener('fullscreenchange', function () {
+      if (!document.fullscreenElement) document.body.classList.remove('bc-lean', 'bc-peek');
+    });
+
+    paintToggle();
+
+    toggle.addEventListener('click', function () {
+      enabled = !enabled;
+      localStorage.setItem('kpab-viz', enabled ? '1' : '0');
+      paintToggle();
+      if (enabled && !audio.paused) start();
+      else stop();
+    });
+
+    audio.addEventListener('playing', function () { paintToggle(); if (enabled) start(); });
+    audio.addEventListener('pause', function () { paintToggle(); stop(); });
+    audio.addEventListener('emptied', function () { paintToggle(); stop(); });
+    addEventListener('resize', size);
+  })();
   </script>
 
 </body>
