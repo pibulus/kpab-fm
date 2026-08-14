@@ -47,6 +47,8 @@
 
     body {
       background: var(--bg);
+      background-image: radial-gradient(circle, rgba(255,255,255,0.03) 1px, transparent 1px);
+      background-size: 4px 4px;
       color: var(--text);
       font-family: 'Share Tech Mono', monospace;
       min-height: 100vh;
@@ -92,6 +94,8 @@
       display: flex;
       flex-direction: column;
       gap: 20px;
+      background: rgba(0, 0, 0, 0.3);
+      border-radius: 16px;
     }
 
     /* HEADER */
@@ -2990,6 +2994,9 @@
       87%, 100% { opacity: 0; }
     }
     .bc-toggle {
+      display: inline-block !important;
+      position: relative;
+      z-index: 10;
       border: 1px solid rgba(0,255,234,0.35);
       background: rgba(6,6,8,0.85);
       color: var(--cyan);
@@ -3018,8 +3025,6 @@
     var audio = document.getElementById('audioEl');
     var canvas = document.getElementById('bc-canvas');
     var toggle = document.getElementById('bcToggle');
-    var reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduced) { toggle.style.display = 'none'; return; }
     // session-only, no localStorage: refresh is the off switch
     var enabled = false;
     var viz = null, actx = null, raf = null, presetTimer = null, loading = false, last = 0;
