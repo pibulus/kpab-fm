@@ -1985,7 +1985,10 @@
       const np = data.now_playing;
       const song = np?.song;
       const history = data.song_history || [];
-      const listeners = data.listeners?.current ?? 0;
+      // AzuraCast's `current` counts CONNECTIONS, not people: one listener whose
+      // player holds a preload plus a play stream reads as 2, which is why the
+      // badge kept showing double. `unique` is deduped by IP.
+      const listeners = data.listeners?.unique ?? data.listeners?.current ?? 0;
       const badge = listenerCount.closest('.listeners-badge');
       if (listeners < 3) {
         badge.style.display = 'none';
