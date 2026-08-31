@@ -467,13 +467,13 @@
     .share-btn {
       position: absolute;
       top: 12px;
-      right: 54px;
+      right: 14px;
       width: 32px;
       height: 32px;
-      border: 1px solid rgba(0,255,234,0.35);
+      border: 1px solid rgba(0,255,234,0.18);
       border-radius: 8px;
-      background: rgba(0,0,0,0.35);
-      color: var(--cyan);
+      background: rgba(0,0,0,0.15);
+      color: rgba(0,255,234,0.7);
       cursor: pointer;
       z-index: 10;
       display: flex;
@@ -483,23 +483,26 @@
       -webkit-tap-highlight-color: transparent;
       animation: sharePulse 14s ease-in-out infinite;
       padding: 0;
+      opacity: 0.55;
     }
     .share-btn:hover {
-      border-color: var(--cyan);
+      border-color: rgba(0,255,234,0.45);
       color: #fff;
-      background: rgba(0,255,234,0.18);
-      box-shadow: 0 0 14px rgba(0,255,234,0.4);
-      transform: scale(1.1);
+      background: rgba(0,255,234,0.1);
+      box-shadow: 0 0 8px rgba(0,255,234,0.2);
+      transform: scale(1.06);
+      opacity: 1;
     }
-    .share-btn:active { transform: scale(0.92); }
+    .share-btn:active { transform: scale(0.94); }
     .share-btn.copied {
-      border-color: var(--magenta);
-      background: rgba(255,0,255,0.22);
+      border-color: rgba(255,0,255,0.5);
+      background: rgba(255,0,255,0.16);
       color: #fff;
-      box-shadow: 0 0 16px rgba(255,0,255,0.5);
+      box-shadow: 0 0 10px rgba(255,0,255,0.3);
       width: auto;
       padding: 0 8px;
       animation: none;
+      opacity: 1;
     }
     .share-btn.copied .share-svg { display: none; }
     .share-btn.copied .share-copied-label { display: inline-block; }
@@ -513,14 +516,16 @@
     }
     @keyframes sharePulse {
       0%, 88%, 100% {
-        box-shadow: 0 0 0px rgba(0,255,234,0);
-        border-color: rgba(0,255,234,0.35);
+        box-shadow: none;
+        border-color: rgba(0,255,234,0.18);
+        opacity: 0.55;
         transform: scale(1);
       }
       93% {
-        box-shadow: 0 0 12px rgba(0,255,234,0.55);
-        border-color: var(--cyan);
-        transform: scale(1.08);
+        box-shadow: 0 0 6px rgba(0,255,234,0.2);
+        border-color: rgba(0,255,234,0.4);
+        opacity: 0.85;
+        transform: scale(1.04);
       }
     }
 
@@ -873,8 +878,8 @@
       .play-btn { width: 50px; height: 50px; font-size: 18px; }
       .visualizer { min-width: 60px; }
       input[type="range"] { width: 60px; }
-      .listeners-badge { font-size: 10px; }
-      .share-btn { top: 12px; right: 50px; width: 30px; height: 30px; }
+      .love-btn { top: 12px; right: 46px; width: 28px; height: 28px; }
+      .share-btn { top: 12px; right: 12px; width: 28px; height: 28px; }
       .progress-section { padding: 8px 14px 10px; border-bottom: 1px solid #151515; }
       input[type="range"]::-webkit-slider-thumb { width: 18px; height: 18px; }
       .progress-times { font-size: 13px; }
@@ -1672,7 +1677,7 @@
     .love-btn {
       position: absolute;
       top: 12px;
-      right: 16px;
+      right: 52px;
       background: none;
       border: none;
       cursor: pointer;
