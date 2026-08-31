@@ -10,19 +10,20 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="KPAB.FM">
   <meta property="og:title" content="KPAB.FM — Pirate Radio">
-  <meta property="og:description" content="Live pirate radio from Brunswick. 13,000+ tracks. Request songs, vote to skip, no account needed.">
+  <meta property="og:description" content="Live pirate radio from Brunswick. 13,000+ tracks. Request songs, vote to skip, zero algorithms.">
   <meta property="og:type" content="music.radio_station">
   <meta property="og:url" content="https://kpab.fm/">
-  <meta property="og:image" content="https://quickcat.club/og/kpab-og.png">
+  <meta property="og:image" content="https://kpab.fm/og/card/live.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
+  <meta property="og:image:type" content="image/png">
   <meta property="og:image:alt" content="KPAB.FM — pirate radio from Brunswick">
   <meta property="og:site_name" content="KPAB.FM">
   <meta property="og:locale" content="en_AU">
-  <meta name="twitter:card" content="summary">
+  <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="KPAB.FM — Pirate Radio">
-  <meta name="twitter:description" content="Live pirate radio from Brunswick. 13,000+ tracks. Request songs, vote to skip.">
-  <meta name="twitter:image" content="https://quickcat.club/og/kpab-og.png">
+  <meta name="twitter:description" content="Live pirate radio from Brunswick. 13,000+ tracks. Request songs, vote to skip, zero algorithms.">
+  <meta name="twitter:image" content="https://kpab.fm/og/card/live.png">
   <meta name="robots" content="index, follow">
   <link rel="canonical" href="https://kpab.fm/">
   <link rel="manifest" href="/manifest.json">
@@ -462,34 +463,216 @@
 
     .listeners-badge { font-size: 11px; color: var(--dim); letter-spacing: 1px; white-space: nowrap; }
     .listeners-count { color: var(--cyan); font-size: 13px; }
+    /* SHARE BUTTON */
     .share-btn {
-      display: none !important;
       position: absolute;
-      top: 52px;
-      right: 10px;
-      width: 44px;
-      height: 44px;
+      top: 12px;
+      right: 54px;
+      width: 32px;
+      height: 32px;
       border: 1px solid rgba(0,255,234,0.35);
-      border-radius: 50%;
-      background: rgba(0,0,0,0.28);
+      border-radius: 8px;
+      background: rgba(0,0,0,0.35);
       color: var(--cyan);
-      font-family: 'VT323', monospace;
-      font-size: 20px;
-      line-height: 1;
       cursor: pointer;
       z-index: 10;
+      display: flex;
       align-items: center;
       justify-content: center;
-      transition: border-color 0.2s ease, color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
       -webkit-tap-highlight-color: transparent;
+      animation: sharePulse 14s ease-in-out infinite;
+      padding: 0;
     }
     .share-btn:hover {
       border-color: var(--cyan);
-      color: var(--text);
-      box-shadow: 0 0 14px rgba(0,255,234,0.14);
+      color: #fff;
+      background: rgba(0,255,234,0.18);
+      box-shadow: 0 0 14px rgba(0,255,234,0.4);
+      transform: scale(1.1);
     }
-    .share-btn:active { transform: scale(0.95); }
-    .share-btn.copied { border-color: var(--magenta); color: var(--magenta); box-shadow: 0 0 14px rgba(255,0,255,0.18); }
+    .share-btn:active { transform: scale(0.92); }
+    .share-btn.copied {
+      border-color: var(--magenta);
+      background: rgba(255,0,255,0.22);
+      color: #fff;
+      box-shadow: 0 0 16px rgba(255,0,255,0.5);
+      width: auto;
+      padding: 0 8px;
+      animation: none;
+    }
+    .share-btn.copied .share-svg { display: none; }
+    .share-btn.copied .share-copied-label { display: inline-block; }
+    .share-copied-label {
+      display: none;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px;
+      font-weight: bold;
+      letter-spacing: 0.5px;
+      color: #ff77ff;
+    }
+    @keyframes sharePulse {
+      0%, 88%, 100% {
+        box-shadow: 0 0 0px rgba(0,255,234,0);
+        border-color: rgba(0,255,234,0.35);
+        transform: scale(1);
+      }
+      93% {
+        box-shadow: 0 0 12px rgba(0,255,234,0.55);
+        border-color: var(--cyan);
+        transform: scale(1.08);
+      }
+    }
+
+    /* TOAST NOTIFICATION */
+    .kpab-toast {
+      position: fixed;
+      bottom: calc(24px + var(--safe-bottom));
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: rgba(10, 9, 15, 0.94);
+      border: 1px solid var(--cyan);
+      box-shadow: 0 0 20px rgba(0, 255, 234, 0.3), inset 0 0 10px rgba(0, 255, 234, 0.1);
+      color: var(--text);
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 12px;
+      letter-spacing: 1.5px;
+      padding: 10px 18px;
+      border-radius: 8px;
+      z-index: 10000;
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s ease;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      white-space: nowrap;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+    .kpab-toast.visible {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+    .kpab-toast-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 6px var(--cyan);
+      animation: crtFlicker 1.5s infinite;
+    }
+
+    /* SHARED TRANSMISSION BANNER */
+    .shared-track-banner {
+      background: rgba(14, 11, 20, 0.94);
+      border: 1px solid rgba(255, 0, 255, 0.4);
+      box-shadow: 0 0 16px rgba(255, 0, 255, 0.18), inset 0 0 12px rgba(255, 0, 255, 0.05);
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-bottom: 4px;
+      animation: bannerSlideIn 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    @keyframes bannerSlideIn {
+      from { opacity: 0; transform: translateY(-8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .shared-banner-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .shared-banner-tag-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .shared-banner-pulse {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--magenta);
+      box-shadow: 0 0 6px var(--magenta);
+      animation: crtFlicker 1.8s infinite;
+    }
+    .shared-banner-tag {
+      font-size: 11px;
+      color: var(--magenta);
+      letter-spacing: 1.5px;
+      font-weight: bold;
+    }
+    .shared-banner-close {
+      background: none;
+      border: none;
+      color: var(--dim);
+      cursor: pointer;
+      font-size: 14px;
+      padding: 0 4px;
+      line-height: 1;
+      transition: color 0.2s ease;
+    }
+    .shared-banner-close:hover { color: var(--text); }
+    .shared-banner-body {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .shared-banner-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: baseline;
+      font-size: 14px;
+    }
+    .shared-banner-artist {
+      color: var(--cyan);
+      font-weight: bold;
+      letter-spacing: 0.5px;
+    }
+    .shared-banner-separator {
+      color: var(--dim);
+    }
+    .shared-banner-title {
+      color: #fffef7;
+    }
+    .shared-banner-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .shared-action-btn {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 12px;
+      padding: 7px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .shared-action-tune {
+      background: rgba(0, 255, 234, 0.15);
+      border: 1px solid var(--cyan);
+      color: var(--cyan);
+      font-weight: bold;
+    }
+    .shared-action-tune:hover {
+      background: var(--cyan);
+      color: #000;
+      box-shadow: 0 0 10px rgba(0, 255, 234, 0.4);
+    }
+    .shared-action-find {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      color: var(--dim);
+    }
+    .shared-action-find:hover {
+      border-color: var(--magenta);
+      color: var(--magenta);
+      background: rgba(255, 0, 255, 0.1);
+    }
 
     /* HISTORY */
     .history-section { flex: 1; }
@@ -691,7 +874,7 @@
       .visualizer { min-width: 60px; }
       input[type="range"] { width: 60px; }
       .listeners-badge { font-size: 10px; }
-      .share-btn { top: 50px; right: 8px; width: 42px; height: 42px; font-size: 18px; }
+      .share-btn { top: 12px; right: 50px; width: 30px; height: 30px; }
       .progress-section { padding: 8px 14px 10px; border-bottom: 1px solid #151515; }
       input[type="range"]::-webkit-slider-thumb { width: 18px; height: 18px; }
       .progress-times { font-size: 13px; }
@@ -1618,6 +1801,27 @@
       </div>
     </header>
 
+    <div class="shared-track-banner" id="sharedTrackBanner" style="display:none">
+      <div class="shared-banner-header">
+        <div class="shared-banner-tag-wrap">
+          <span class="shared-banner-pulse"></span>
+          <span class="shared-banner-tag">SHARED TRANSMISSION</span>
+        </div>
+        <button class="shared-banner-close" id="closeSharedBanner" aria-label="Close banner" type="button">✕</button>
+      </div>
+      <div class="shared-banner-body">
+        <div class="shared-banner-meta">
+          <span class="shared-banner-artist" id="sharedArtistName"></span>
+          <span class="shared-banner-separator">—</span>
+          <span class="shared-banner-title" id="sharedTrackTitle"></span>
+        </div>
+        <div class="shared-banner-actions">
+          <button class="shared-action-btn shared-action-tune" id="sharedTuneInBtn" type="button">▶ TUNE IN LIVE</button>
+          <button class="shared-action-btn shared-action-find" id="sharedFindBtn" type="button">🔍 FIND IN CATALOG</button>
+        </div>
+      </div>
+    </div>
+
     <div class="player-chassis" id="playerChassis">
     <button class="love-btn" id="loveBtn" aria-label="Show some love" type="button">
       <div class="love-heart-wrap" id="loveHeartWrap">
@@ -1634,7 +1838,14 @@
         </svg>
       </div>
     </button>
-    <button class="share-btn" id="shareBtn" aria-label="Share current track" title="Share current track" type="button">↗</button>
+    <button class="share-btn" id="shareBtn" aria-label="Share track" title="Share track" type="button">
+      <svg class="share-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/>
+        <polyline points="16 6 12 2 8 6"/>
+        <line x1="12" y1="2" x2="12" y2="15"/>
+      </svg>
+      <span class="share-copied-label">COPIED!</span>
+    </button>
     <div class="love-sparks" id="loveSparks"></div>
     <section class="now-playing" id="nowPlaying" aria-label="Now playing">
       <span class="now-playing-label">NOW PLAYING</span>
@@ -1849,6 +2060,7 @@
     let progressAnchorWall = Date.now();
     let progressAnchorElapsed = 0;
     let currentMediaPayload = null;
+    let currentSongData = null;
 
     const audioEl        = document.getElementById('audioEl');
     const playBtn        = document.getElementById('playBtn');
@@ -2070,6 +2282,7 @@
           artPlaceholder.style.display = 'flex';
         }
 
+        currentSongData = song;
         currentMediaPayload = {
           title: song.title || 'KPAB.FM',
           artist: song.artist || 'Pirate Radio',
@@ -2283,41 +2496,148 @@
       else setPlaying(false);
     });
 
-    function shareTrackText() {
-      const track = lastSongText || 'KPAB.FM';
-      return 'Listening to ' + track + ' on KPAB.FM';
+    function showToast(msg) {
+      const toast = document.getElementById('kpabToast');
+      if (!toast) return;
+      toast.innerHTML = '<span class="kpab-toast-dot"></span><span>' + escHtml(msg) + '</span>';
+      toast.classList.add('visible');
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => {
+        toast.classList.remove('visible');
+      }, 2500);
     }
 
-    function flashShareLabel(label) {
-      const old = shareBtn.textContent;
-      shareBtn.textContent = label;
+    function flashShareSuccess() {
       shareBtn.classList.add('copied');
+      showToast('LINK COPIED • READY TO SHARE');
       setTimeout(() => {
-        shareBtn.textContent = old;
         shareBtn.classList.remove('copied');
-      }, 1600);
+      }, 2000);
     }
 
     async function shareCurrentTrack() {
-      const shareData = {
-        title: 'KPAB.FM',
-        text: shareTrackText(),
-        url: window.location.origin + '/'
-      };
+      const title = (currentSongData && currentSongData.title) || (currentMediaPayload && currentMediaPayload.title) || 'KPAB.FM Live';
+      const artist = (currentSongData && currentSongData.artist) || (currentMediaPayload && currentMediaPayload.artist) || 'Pirate Radio';
+      const album = (currentSongData && currentSongData.album) || (currentMediaPayload && currentMediaPayload.album) || '';
+      const genre = (currentSongData && currentSongData.genre) || '';
+      const art = (currentSongData && currentSongData.art) || (currentMediaPayload && currentMediaPayload.artUrl) || '';
+
+      let shareUrl = window.location.origin + '/';
+      let shareText = 'Listening to "' + title + '" by ' + artist + ' on KPAB.FM Pirate Radio';
+
       try {
-        if (navigator.share) {
-          await navigator.share(shareData);
-          return;
+        const res = await fetch('/api/share', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            title: title,
+            artist: artist,
+            album: album,
+            genre: genre,
+            art: art
+          })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.short_url || data.url) {
+            shareUrl = data.short_url || data.url;
+          }
+          if (data.text) {
+            shareText = data.text;
+          }
         }
-        await navigator.clipboard.writeText(shareData.text + ' ' + shareData.url);
-        flashShareLabel('COPIED');
+      } catch (err) {
+        console.warn('[KPAB.FM] Share API call failed, using fallback:', err);
+      }
+
+      const fullShareString = shareText + ' ' + shareUrl;
+
+      if (navigator.share && /mobile|android|iphone|ipad/i.test(navigator.userAgent)) {
+        try {
+          await navigator.share({
+            title: 'KPAB.FM — ' + title,
+            text: shareText,
+            url: shareUrl
+          });
+          flashShareSuccess();
+          return;
+        } catch (e) {
+          if (e && e.name === 'AbortError') return;
+        }
+      }
+
+      try {
+        await navigator.clipboard.writeText(fullShareString);
+        flashShareSuccess();
       } catch (e) {
-        if (e && e.name === 'AbortError') return;
-        flashShareLabel('NOPE');
+        const tempInput = document.createElement('input');
+        tempInput.value = fullShareString;
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        try {
+          document.execCommand('copy');
+          flashShareSuccess();
+        } catch (err2) {
+          showToast('SHARE: ' + shareUrl);
+        }
+        document.body.removeChild(tempInput);
       }
     }
 
     shareBtn.addEventListener('click', shareCurrentTrack);
+
+    async function checkSharedTrackParam() {
+      const params = new URLSearchParams(window.location.search);
+      const slug = params.get('s');
+      if (!slug) return;
+
+      try {
+        const res = await fetch('/api/share/info?s=' + encodeURIComponent(slug));
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!data || !data.title) return;
+
+        const banner = document.getElementById('sharedTrackBanner');
+        const artistEl = document.getElementById('sharedArtistName');
+        const titleEl = document.getElementById('sharedTrackTitle');
+        const tuneInBtn = document.getElementById('sharedTuneInBtn');
+        const findBtn = document.getElementById('sharedFindBtn');
+        const closeBtn = document.getElementById('closeSharedBanner');
+
+        if (!banner || !artistEl || !titleEl) return;
+
+        artistEl.textContent = data.artist || 'Pirate Radio';
+        titleEl.textContent = data.title || 'Shared Track';
+        banner.style.display = 'block';
+
+        tuneInBtn.onclick = () => {
+          if (!isPlaying) playBtn.click();
+          banner.style.opacity = '0';
+          setTimeout(() => { banner.style.display = 'none'; }, 300);
+        };
+
+        findBtn.onclick = () => {
+          const reqToggle = document.getElementById('requestToggle');
+          const reqPanel = document.getElementById('requestPanel');
+          const reqInput = document.getElementById('requestSearch');
+          if (reqToggle && reqPanel && !reqPanel.classList.contains('open')) {
+            reqToggle.click();
+          }
+          if (reqInput) {
+            reqInput.value = (data.artist || data.title || '');
+            reqInput.dispatchEvent(new Event('input'));
+            reqInput.scrollIntoView({ behavior: 'smooth' });
+          }
+        };
+
+        closeBtn.onclick = () => {
+          banner.style.display = 'none';
+        };
+      } catch (err) {
+        console.warn('[KPAB.FM] Failed to load shared track info:', err);
+      }
+    }
+    checkSharedTrackParam();
 
     function scheduleStreamReconnect(ms) {
       if (reconnectTimer || !wantPlaying) return;
@@ -3152,5 +3472,6 @@
   })();
   </script>
 
+  <div class="kpab-toast" id="kpabToast" aria-live="polite"></div>
 </body>
 </html>
