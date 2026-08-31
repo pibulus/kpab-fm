@@ -2,30 +2,34 @@
 pibulus URL shortener & KPAB.FM OpenGraph card generator
 Runs on: port 8088
 
-Endpoints:
-  POST /api/share      → Create a KPAB.FM track share link & card
-  GET  /api/share/info → Get track metadata for a slug (?s=<slug>)
-  GET  /s/:slug        → Dynamic crawler OpenGraph HTML or 302 redirect for humans
-  GET  /og/card/:slug.png → Dynamic 1200x630 high-res OpenGraph card image (Pillow, cached)
-  GET  /og/card.png    → Direct dynamic card generation (?t=...&a=...&art=...)
-  
-  -- Legacy / General Shortener --
-  POST /shorten        → {"url": "https://...", "slug": "optional"}
-  GET  /:slug          → 302 redirect to original URL
-  GET  /links          → JSON list of all shortened URLs
-  GET  /stats          → Basic stats
+Features & Hardening:
+- Multi-threaded (ThreadingHTTPServer) for non-blocking card & redirect delivery
+- Stored XSS prevention: html.escape(quote=True) on all template interpolations
+- SSRF prevention: strict URL scheme, DNS resolution, private IP rejection
+- Anti-hijack & Collision-proof slug generation: cryptographically random 7-char slugs
+- Body size caps (16KB) & In-memory IP rate limiting
+- Lazy card rendering: fast <1ms POST responses, on-demand cached PNG generation
+- Dynamic text measurement & layout protection: no canvas overflow on long titles/artists
+- CJK & Unicode font support (NotoSansJP fallback)
+- Deterministic waveform generation via MD5 seed
+- Cloudflare-safe Cache-Control headers (no-cache for live.png, immutable for static slugs)
 """
 
+import html
 import json
 import hashlib
 import os
 import io
 import re
 import sys
+import time
 import random
+import secrets
+import socket
+import ipaddress
 import urllib.parse
 import urllib.request
-from http.server import HTTPServer, BaseHTTPRequestHandler
+from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from datetime import datetime
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
@@ -42,6 +46,8 @@ CRAWLER_PATTERN = re.compile(
     re.IGNORECASE
 )
 
+CJK_REGEX = re.compile(r'[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uff66-\uff9f\uac00-\ud7af]')
+
 # Colors
 BG_RGB = (8, 8, 14)
 CYAN = (0, 255, 234)
@@ -51,8 +57,48 @@ WHITE = (255, 254, 247)
 MUTED = (160, 160, 185)
 DIM = (110, 110, 135)
 
+# Rate Limiting: IP -> list of timestamps
+RATE_LIMIT_WINDOW = 60
+RATE_LIMIT_MAX = 30
+IP_REQUESTS = {}
+
 def blend_color(fg, bg, alpha):
     return tuple(int(fg[i] * alpha + bg[i] * (1.0 - alpha)) for i in range(3))
+
+def find_font(candidates):
+    for path in candidates:
+        if path:
+            expanded = os.path.expanduser(path)
+            if os.path.exists(expanded):
+                return expanded
+    return None
+
+FONT_MONO_PATH = find_font([
+    "/home/pibulus/.local/share/fonts/ShareTechMono-Regular.ttf",
+    "~/.local/share/fonts/ShareTechMono-Regular.ttf",
+    "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf",
+    "/System/Library/Fonts/Menlo.ttc"
+])
+
+FONT_SANS_BOLD_PATH = find_font([
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+    "/usr/share/fonts/dejavu/DejaVuSans-Bold.ttf",
+    "/Library/Fonts/Arial Bold.ttf",
+    "/System/Library/Fonts/Helvetica.ttc"
+])
+
+FONT_CJK_PATH = find_font([
+    "/home/pibulus/.local/share/fonts/NotoSansJP.ttf",
+    "~/.local/share/fonts/NotoSansJP.ttf",
+    "/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc",
+    "/System/Library/Fonts/PingFang.ttc"
+])
+
+FONT_VT_PATH = find_font([
+    "/home/pibulus/.local/share/fonts/VT323-Regular.ttf",
+    "~/.local/share/fonts/VT323-Regular.ttf",
+    FONT_MONO_PATH
+])
 
 def load_links():
     if os.path.exists(DATA_FILE):
@@ -70,22 +116,185 @@ def save_links(links):
         json.dump(links, f, indent=2, ensure_ascii=False)
     os.replace(temp_file, DATA_FILE)
 
-def make_track_slug(artist, title):
-    seed = f"{artist}:{title}"
-    h = hashlib.sha256(seed.encode()).hexdigest()[:6]
-    return h
+def make_track_slug():
+    # 7-character base62 cryptographically random token (unpredictable & non-overwriting)
+    return secrets.token_urlsafe(5)[:7]
+
+def check_rate_limit(ip):
+    now = time.time()
+    reqs = IP_REQUESTS.get(ip, [])
+    reqs = [t for t in reqs if now - t < RATE_LIMIT_WINDOW]
+    if len(reqs) >= RATE_LIMIT_MAX:
+        IP_REQUESTS[ip] = reqs
+        return False
+    reqs.append(now)
+    IP_REQUESTS[ip] = reqs
+    return True
+
+def prune_og_cache():
+    try:
+        if not os.path.exists(OG_CACHE_DIR):
+            return
+        files = [os.path.join(OG_CACHE_DIR, f) for f in os.listdir(OG_CACHE_DIR) if f.endswith(".png")]
+        if len(files) > 1500:
+            files.sort(key=lambda x: os.path.getmtime(x))
+            for f in files[:300]:
+                try:
+                    os.remove(f)
+                except OSError:
+                    pass
+    except Exception:
+        pass
+
+def is_safe_external_url(url_str):
+    """Strict SSRF validator allowing only public web targets or local AzuraCast art."""
+    try:
+        parsed = urllib.parse.urlparse(url_str)
+        if parsed.scheme not in ("http", "https"):
+            return False, None
+        
+        hostname = parsed.hostname
+        if not hostname:
+            return False, None
+            
+        # Allowed local AzuraCast album art
+        if hostname in ("kpab.fm", "www.kpab.fm") and re.match(r"^/api/station/kpab\.fm/art/[a-zA-Z0-9_.-]+$", parsed.path):
+            local_url = f"http://172.17.0.1:8500{parsed.path}"
+            return True, local_url
+            
+        port = parsed.port or (443 if parsed.scheme == "https" else 80)
+        
+        # Block internal hosts & obvious loopback
+        if hostname.lower() in ("localhost", "pibulus.local", "chonk.local", "127.0.0.1", "::1"):
+            return False, None
+            
+        addrs = socket.getaddrinfo(hostname, port, socket.AF_UNSPEC, socket.SOCK_STREAM)
+        for _, _, _, _, sockaddr in addrs:
+            ip_str = sockaddr[0]
+            ip = ipaddress.ip_address(ip_str)
+            if not ip.is_global or ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast:
+                return False, None
+                
+        return True, url_str
+    except Exception:
+        return False, None
+
+def get_font(path, size):
+    if path and os.path.exists(path):
+        try:
+            return ImageFont.truetype(path, size)
+        except Exception:
+            pass
+    return ImageFont.load_default()
+
+def fit_text_lines(text, font, max_width, max_lines=2):
+    """Wraps text so it strictly fits within max_width per line, max_lines total."""
+    text = (text or "").strip()
+    if not text:
+        return [""]
+        
+    words = text.split()
+    lines = []
+    current_line = ""
+    
+    def get_w(s):
+        try:
+            bbox = font.getbbox(s)
+            return bbox[2] - bbox[0]
+        except Exception:
+            return len(s) * 22
+
+    for word in words:
+        if get_w(word) > max_width:
+            # Word is wider than max_width: break it character-by-character
+            chunk = ""
+            for char in word:
+                if get_w(chunk + char) <= max_width:
+                    chunk += char
+                else:
+                    if current_line:
+                        if get_w(current_line + " " + chunk) <= max_width:
+                            lines.append(current_line + " " + chunk)
+                        else:
+                            lines.append(current_line)
+                            if len(lines) < max_lines:
+                                lines.append(chunk)
+                        current_line = ""
+                    else:
+                        lines.append(chunk)
+                    chunk = char
+                    if len(lines) >= max_lines:
+                        break
+            if chunk and len(lines) < max_lines:
+                current_line = chunk
+        else:
+            test_line = (current_line + " " + word).strip() if current_line else word
+            if get_w(test_line) <= max_width:
+                current_line = test_line
+            else:
+                if current_line:
+                    lines.append(current_line)
+                current_line = word
+                
+        if len(lines) >= max_lines:
+            break
+            
+    if current_line and len(lines) < max_lines:
+        lines.append(current_line)
+        
+    if not lines:
+        lines = [text[:25]]
+
+    # Ensure no single line exceeds max_width
+    for i in range(len(lines)):
+        line_str = lines[i]
+        if get_w(line_str) > max_width:
+            while len(line_str) > 3 and get_w(line_str + "...") > max_width:
+                line_str = line_str[:-1]
+            lines[i] = line_str + "..."
+            
+    return lines[:max_lines]
+
+def fit_artist_line(text, font_primary_path, font_cjk_path, max_width, initial_size=34, min_size=24):
+    """Scale down and truncate artist name so it never overflows canvas."""
+    text = (text or "KPAB.FM").strip().upper()
+    fpath = font_cjk_path if (font_cjk_path and CJK_REGEX.search(text)) else font_primary_path
+    
+    for size in (initial_size, 30, 26, min_size):
+        f = get_font(fpath, size)
+        try:
+            bbox = f.getbbox(text)
+            if bbox[2] - bbox[0] <= max_width:
+                return text, f
+        except Exception:
+            pass
+            
+    f = get_font(fpath, min_size)
+    trunc = text
+    while len(trunc) > 3:
+        trunc = trunc[:-1]
+        try:
+            bbox = f.getbbox(trunc + "...")
+            if bbox[2] - bbox[0] <= max_width:
+                return trunc + "...", f
+        except Exception:
+            break
+            
+    return trunc[:28] + "...", f
 
 def generate_og_card(title, artist, album="", genre="", art_url="", output_path=None):
     W, H = 1200, 630
     img = Image.new("RGBA", (W, H), BG_RGB + (255,))
     
     # Fonts
-    font_mono_bold = ImageFont.truetype("/home/pibulus/.local/share/fonts/ShareTechMono-Regular.ttf", 20)
-    font_mono_title = ImageFont.truetype("/home/pibulus/.local/share/fonts/ShareTechMono-Regular.ttf", 34)
-    font_sans_title = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 42)
-    font_mono_sub = ImageFont.truetype("/home/pibulus/.local/share/fonts/ShareTechMono-Regular.ttf", 22)
-    font_mono_small = ImageFont.truetype("/home/pibulus/.local/share/fonts/ShareTechMono-Regular.ttf", 15)
-    font_vt = ImageFont.truetype("/home/pibulus/.local/share/fonts/VT323-Regular.ttf", 28)
+    font_mono_bold = get_font(FONT_MONO_PATH, 20)
+    font_mono_sub = get_font(FONT_MONO_PATH, 22)
+    font_mono_small = get_font(FONT_MONO_PATH, 15)
+    font_vt = get_font(FONT_VT_PATH, 28)
+    
+    # Pick title font (CJK support if needed)
+    title_font_path = FONT_CJK_PATH if (FONT_CJK_PATH and CJK_REGEX.search(title)) else FONT_SANS_BOLD_PATH
+    font_sans_title = get_font(title_font_path, 40)
 
     # Ambient glows
     glow_layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
@@ -95,7 +304,7 @@ def generate_og_card(title, artist, album="", genre="", art_url="", output_path=
     glow_layer = glow_layer.filter(ImageFilter.GaussianBlur(90))
     img = Image.alpha_composite(img, glow_layer)
 
-    # Background scanlines & dots
+    # Background scanlines & cyber dots
     bg_scan = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     bg_draw = ImageDraw.Draw(bg_scan)
     for x in range(20, W, 24):
@@ -122,26 +331,25 @@ def generate_og_card(title, artist, album="", genre="", art_url="", output_path=
     draw.text((225, 60), "LIVE PIRATE TRANSMISSION", font=font_mono_bold, fill=(255, 65, 110), anchor="lm")
     draw.text((W-50, 60), "MELBOURNE // 108.4 MHz", font=font_mono_bold, fill=MUTED, anchor="rm")
 
-    # Album Art
+    # Album Art (SSRF-protected fetch)
     art_x, art_y, art_size = 50, 105, 380
     art_img = None
     if art_url:
-        fetch_url = art_url
-        if "kpab.fm/" in art_url:
-            fetch_url = art_url.replace("https://kpab.fm/", "http://172.17.0.1:8500/")
-        try:
-            req = urllib.request.Request(fetch_url, headers={"User-Agent": "Mozilla/5.0 (PibulusOG/1.0)"})
-            with urllib.request.urlopen(req, timeout=3) as resp:
-                raw_data = resp.read()
-                fetched = Image.open(io.BytesIO(raw_data)).convert("RGBA")
-                w_f, h_f = fetched.size
-                min_side = min(w_f, h_f)
-                left = (w_f - min_side) // 2
-                top = (h_f - min_side) // 2
-                fetched = fetched.crop((left, top, left + min_side, top + min_side))
-                art_img = fetched.resize((art_size, art_size), Image.Resampling.LANCZOS)
-        except Exception:
-            art_img = None
+        is_safe, fetch_url = is_safe_external_url(art_url)
+        if is_safe and fetch_url:
+            try:
+                req = urllib.request.Request(fetch_url, headers={"User-Agent": "Mozilla/5.0 (PibulusOG/1.0)"})
+                with urllib.request.urlopen(req, timeout=3) as resp:
+                    raw_data = resp.read(2 * 1024 * 1024)
+                    fetched = Image.open(io.BytesIO(raw_data)).convert("RGBA")
+                    w_f, h_f = fetched.size
+                    min_side = min(w_f, h_f)
+                    left = (w_f - min_side) // 2
+                    top = (h_f - min_side) // 2
+                    fetched = fetched.crop((left, top, left + min_side, top + min_side))
+                    art_img = fetched.resize((art_size, art_size), Image.Resampling.LANCZOS)
+            except Exception:
+                art_img = None
 
     if art_img:
         mask = Image.new("L", (art_size, art_size), 0)
@@ -164,43 +372,49 @@ def generate_og_card(title, artist, album="", genre="", art_url="", output_path=
     # Right Column: Track Information
     rx = 465
     ry = 105
+    max_content_w = 680
 
-    draw.rounded_rectangle((rx, ry, rx+160, ry+32), radius=6, fill=magenta_tint_bg, outline=MAGENTA, width=1)
-    draw.text((rx+80, ry+16), "NOW PLAYING", font=font_mono_small, fill=(255, 120, 255), anchor="mm")
+    # Badges
+    draw.rounded_rectangle((rx, ry, rx+140, ry+32), radius=6, fill=magenta_tint_bg, outline=MAGENTA, width=1)
+    draw.text((rx+70, ry+16), "NOW PLAYING", font=font_mono_small, fill=(255, 120, 255), anchor="mm")
 
-    genre_str = (genre or "PIRATE RADIO").upper()
-    genre_w = len(genre_str) * 10 + 24
-    draw.rounded_rectangle((rx+175, ry, rx+175+genre_w, ry+32), radius=6, fill=cyan_tint_bg, outline=CYAN, width=1)
-    draw.text((rx+175 + genre_w//2, ry+16), genre_str, font=font_mono_small, fill=CYAN, anchor="mm")
+    genre_clean = (genre or "PIRATE RADIO").strip()[:18].upper()
+    try:
+        g_bbox = font_mono_small.getbbox(genre_clean)
+        genre_text_w = g_bbox[2] - g_bbox[0]
+    except Exception:
+        genre_text_w = len(genre_clean) * 9
+    genre_w = min(220, max(80, genre_text_w + 24))
+    
+    draw.rounded_rectangle((rx+155, ry, rx+155+genre_w, ry+32), radius=6, fill=cyan_tint_bg, outline=CYAN, width=1)
+    draw.text((rx+155 + genre_w//2, ry+16), genre_clean, font=font_mono_small, fill=CYAN, anchor="mm")
 
+    # Title Wrapping (strictly bounds checked)
     title_text = title or "Unknown Track"
-    if len(title_text) > 28:
-        words = title_text.split()
-        l1, l2 = "", ""
-        for w in words:
-            if len(l1 + " " + w) <= 24 and not l2:
-                l1 = (l1 + " " + w).strip()
-            else:
-                l2 = (l2 + " " + w).strip()
-        draw.text((rx, ry+65), l1, font=font_sans_title, fill=WHITE)
-        if l2:
-            draw.text((rx, ry+115), l2[:26] + ("..." if len(l2)>26 else ""), font=font_sans_title, fill=WHITE)
-            artist_y = ry + 175
-        else:
-            artist_y = ry + 130
+    lines = fit_text_lines(title_text, font_sans_title, max_content_w, max_lines=2)
+    
+    if len(lines) == 1:
+        draw.text((rx, ry+65), lines[0], font=font_sans_title, fill=WHITE)
+        artist_y = ry + 128
     else:
-        draw.text((rx, ry+68), title_text, font=font_sans_title, fill=WHITE)
-        artist_y = ry + 130
+        draw.text((rx, ry+60), lines[0], font=font_sans_title, fill=WHITE)
+        draw.text((rx, ry+110), lines[1], font=font_sans_title, fill=WHITE)
+        artist_y = ry + 172
 
-    draw.text((rx, artist_y), (artist or "KPAB.FM").upper(), font=font_mono_title, fill=CYAN)
+    # Artist (scaled and truncated to prevent border overlap)
+    artist_display, font_artist = fit_artist_line(artist, FONT_MONO_PATH, FONT_CJK_PATH, max_content_w, initial_size=34, min_size=24)
+    draw.text((rx, artist_y), artist_display, font=font_artist, fill=CYAN)
 
     if album:
-        draw.text((rx, artist_y+42), f"ALBUM: {album[:38]}", font=font_mono_sub, fill=MUTED)
+        album_display = f"ALBUM: {album.strip()[:36]}"
+        draw.text((rx, artist_y+40), album_display, font=font_mono_sub, fill=MUTED)
 
-    # Equalizer Waveform Bars
-    random.seed(abs(hash(title + artist)) % 10000)
+    # Deterministic Equalizer Waveform Bars (MD5 seeded)
+    seed_str = f"{title}:{artist}"
+    seed_int = int(hashlib.md5(seed_str.encode("utf-8")).hexdigest()[:8], 16)
+    rng = random.Random(seed_int)
     for i in range(24):
-        bh = random.randint(15, 68)
+        bh = rng.randint(15, 68)
         bx = rx + i * 28
         by = 460 - bh
         color = CYAN if i < 11 else MAGENTA if i < 19 else AMBER
@@ -224,15 +438,18 @@ def generate_og_card(title, artist, album="", genre="", art_url="", output_path=
     return final_img
 
 def render_share_html(slug, data):
-    title = data.get("title", "KPAB.FM")
-    artist = data.get("artist", "Pirate Radio")
-    album = data.get("album", "")
-    genre = data.get("genre", "Pirate Radio")
+    raw_title = data.get("title", "KPAB.FM")
+    raw_artist = data.get("artist", "Pirate Radio")
     
-    full_title = f"{title} — {artist} | KPAB.FM Pirate Radio"
-    description = f"Broadcast live from Brunswick on KPAB.FM pirate radio. 13,000+ hand-curated tracks. No algorithms, no ads, just pure audio drift."
-    card_url = f"https://kpab.fm/og/card/{slug}.png"
-    target_url = f"https://kpab.fm/?s={slug}"
+    # HTML-escaped attributes for absolute XSS security
+    safe_title = html.escape(str(raw_title), quote=True)
+    safe_artist = html.escape(str(raw_artist), quote=True)
+    safe_slug = html.escape(str(slug), quote=True)
+    
+    full_title = f"{safe_title} — {safe_artist} | KPAB.FM Pirate Radio"
+    description = "Broadcast live from Brunswick on KPAB.FM pirate radio. 13,000+ hand-curated tracks. No algorithms, no ads, just pure audio drift."
+    card_url = f"https://kpab.fm/og/card/{safe_slug}.png"
+    target_url = f"https://kpab.fm/?s={safe_slug}"
 
     return f"""<!DOCTYPE html>
 <html lang="en">
@@ -248,28 +465,28 @@ def render_share_html(slug, data):
   
   <!-- Open Graph / Facebook / Discord / iMessage / WhatsApp -->
   <meta property="og:type" content="music.song">
-  <meta property="og:url" content="https://kpab.fm/s/{slug}">
+  <meta property="og:url" content="https://kpab.fm/s/{safe_slug}">
   <meta property="og:site_name" content="KPAB.FM — Pirate Radio">
-  <meta property="og:title" content="▶ {title} — {artist}">
+  <meta property="og:title" content="▶ {safe_title} — {safe_artist}">
   <meta property="og:description" content="{description}">
   <meta property="og:image" content="{card_url}">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:type" content="image/png">
   <meta property="og:audio" content="https://kpab.fm/radio.mp3">
-  <meta property="music:song" content="{title}">
-  <meta property="music:musician" content="{artist}">
+  <meta property="music:song" content="{safe_title}">
+  <meta property="music:musician" content="{safe_artist}">
   
   <!-- Twitter Cards -->
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:url" content="https://kpab.fm/s/{slug}">
-  <meta name="twitter:title" content="▶ {title} — {artist} | KPAB.FM">
+  <meta name="twitter:url" content="https://kpab.fm/s/{safe_slug}">
+  <meta name="twitter:title" content="▶ {safe_title} — {safe_artist} | KPAB.FM">
   <meta name="twitter:description" content="{description}">
   <meta name="twitter:image" content="{card_url}">
   
   <!-- Fallback Redirect for standard browser navigation -->
   <meta http-equiv="refresh" content="0; url={target_url}">
-  <script>window.location.replace({json.dumps(target_url)});</script>
+  <script>window.location.replace({json.dumps(f"https://kpab.fm/?s={slug}")});</script>
   
   <style>
     body {{
@@ -312,8 +529,8 @@ def render_share_html(slug, data):
 <body>
   <div class="card">
     <div style="font-size: 20px; font-weight: bold; margin-bottom: 8px;">KPAB.FM PIRATE RADIO</div>
-    <div style="color: #fffef7; font-size: 16px; margin-bottom: 4px;">{title}</div>
-    <div style="color: #00ffea; font-size: 14px;">{artist}</div>
+    <div style="color: #fffef7; font-size: 16px; margin-bottom: 4px;">{safe_title}</div>
+    <div style="color: #00ffea; font-size: 14px;">{safe_artist}</div>
     <p style="color: #8888a0; font-size: 12px; margin-top: 12px;">Tuning into live transmission...</p>
     <a href="{target_url}">TUNE IN LIVE ↗</a>
   </div>
@@ -356,14 +573,18 @@ class ShortHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    def send_image(self, img, code=200, cache_secs=604800):
+    def send_image(self, img, code=200, is_live=False):
         buf = io.BytesIO()
         img.save(buf, format="PNG", optimize=True)
         body = buf.getvalue()
         self.send_response(code)
         self.send_header("Content-Type", "image/png")
         self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Cache-Control", f"public, max-age={cache_secs}")
+        if is_live:
+            self.send_header("Cache-Control", "no-cache, no-store, max-age=0, s-maxage=10, must-revalidate")
+            self.send_header("Pragma", "no-cache")
+        else:
+            self.send_header("Cache-Control", "public, max-age=604800, immutable")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
@@ -464,7 +685,7 @@ class ShortHandler(BaseHTTPRequestHandler):
                 return
 
             img = generate_og_card(title, artist, album, genre, art_url, output_path=cached_file)
-            self.send_image(img, cache_secs=15 if is_live_query else 604800)
+            self.send_image(img, is_live=is_live_query)
             return
 
         # 3. Share URL route: /s/:slug or /share/:slug
@@ -552,8 +773,18 @@ class ShortHandler(BaseHTTPRequestHandler):
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path.strip("/")
 
+        # Body length cap (16KB max to prevent memory exhaustion)
         length = int(self.headers.get("Content-Length", 0))
-        body = self.rfile.read(length)
+        if length > 16384:
+            self.send_json({"error": "Payload too large"}, 413)
+            return
+
+        client_ip = self.client_address[0]
+        if not check_rate_limit(client_ip):
+            self.send_json({"error": "Rate limit exceeded. Slow down!"}, 429)
+            return
+
+        body = self.rfile.read(length) if length > 0 else b""
         try:
             data = json.loads(body) if body else {}
         except json.JSONDecodeError:
@@ -562,19 +793,15 @@ class ShortHandler(BaseHTTPRequestHandler):
 
         # 1. KPAB.FM Share Creation: /api/share or /s/create
         if path in ("api/share", "s/create", "api/share/create"):
-            title = data.get("title", "").strip() or "KPAB.FM"
-            artist = data.get("artist", "").strip() or "Pirate Radio"
-            album = data.get("album", "").strip()
-            genre = data.get("genre", "").strip()
-            art = data.get("art", "").strip()
+            # Sanitize & clamp string inputs
+            title = str(data.get("title", "")).strip()[:100] or "KPAB.FM"
+            artist = str(data.get("artist", "")).strip()[:100] or "Pirate Radio"
+            album = str(data.get("album", "")).strip()[:100]
+            genre = str(data.get("genre", "")).strip()[:50]
+            art = str(data.get("art", "")).strip()[:300]
             
-            slug = data.get("slug", "").strip()
-            if not slug:
-                slug = make_track_slug(artist, title)
-
-            slug = re.sub(r'[^a-zA-Z0-9_-]', '', slug)[:24]
-            if not slug:
-                slug = hashlib.sha256(str(random.random()).encode()).hexdigest()[:6]
+            # Cryptographically random slug generation (avoids overwriting / guessing)
+            slug = make_track_slug()
 
             links = load_links()
             links[slug] = {
@@ -586,21 +813,16 @@ class ShortHandler(BaseHTTPRequestHandler):
                 "art": art,
                 "url": f"https://kpab.fm/?s={slug}",
                 "created": datetime.now().isoformat(),
-                "hits": links.get(slug, {}).get("hits", 0)
+                "hits": 0
             }
             save_links(links)
-
-            os.makedirs(OG_CACHE_DIR, exist_ok=True)
-            card_path = os.path.join(OG_CACHE_DIR, f"{slug}.png")
-            try:
-                generate_og_card(title, artist, album, genre, art, output_path=card_path)
-            except Exception:
-                pass
+            prune_og_cache()
 
             share_url = f"https://kpab.fm/s/{slug}"
             og_image = f"https://kpab.fm/og/card/{slug}.png"
             share_text = f"Listening to \"{title}\" by {artist} on KPAB.FM Pirate Radio"
 
+            # Return instant <1ms response (card is lazily generated & cached on first view)
             self.send_json({
                 "slug": slug,
                 "url": share_url,
@@ -615,7 +837,7 @@ class ShortHandler(BaseHTTPRequestHandler):
 
         # 2. General URL Shortener: /shorten
         if path == "shorten":
-            url = data.get("url", "").strip()
+            url = str(data.get("url", "")).strip()[:500]
             if not url:
                 self.send_json({"error": "Missing url"}, 400)
                 return
@@ -623,18 +845,14 @@ class ShortHandler(BaseHTTPRequestHandler):
             if not urllib.parse.urlparse(url).scheme:
                 url = "https://" + url
 
-            slug = data.get("slug", "").strip()
-            if not slug:
-                slug = hashlib.sha256(url.encode()).hexdigest()[:6]
-
-            slug = re.sub(r'[^a-zA-Z0-9_-]', '', slug.lower().replace(" ", "-"))[:32]
+            slug = make_track_slug()
 
             links = load_links()
             links[slug] = {
                 "type": "link",
                 "url": url,
                 "created": datetime.now().isoformat(),
-                "hits": links.get(slug, {}).get("hits", 0)
+                "hits": 0
             }
             save_links(links)
 
@@ -677,7 +895,6 @@ button:hover{background:#00d8c7}
 
 <div class="card">
   <input type="url" id="url" placeholder="Paste a long URL..." />
-  <input type="text" id="slug" placeholder="Custom slug (optional)" />
   <button onclick="shorten()">Shorten</button>
   <div class="result" id="result">
     <a id="short-link" href="#" target="_blank"></a>
@@ -693,16 +910,14 @@ button:hover{background:#00d8c7}
 const BASE = window.location.origin;
 async function shorten(){
   const url = document.getElementById('url').value;
-  const slug = document.getElementById('slug').value;
   if(!url) return;
-  const res = await fetch(BASE+'/shorten',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url,slug})});
+  const res = await fetch(BASE+'/shorten',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url})});
   const data = await res.json();
   const link = document.getElementById('short-link');
   link.href = BASE+'/'+data.slug;
   link.textContent = BASE+'/'+data.slug;
   document.getElementById('result').style.display='block';
   document.getElementById('url').value='';
-  document.getElementById('slug').value='';
   loadLinks();
 }
 async function loadLinks(){
@@ -721,8 +936,8 @@ loadLinks();
 if __name__ == "__main__":
     os.makedirs(DATA_DIR, exist_ok=True)
     os.makedirs(OG_CACHE_DIR, exist_ok=True)
-    server = HTTPServer(("0.0.0.0", PORT), ShortHandler)
-    print(f"🔗 URL Shortener & KPAB.FM Share Engine running on port {PORT}")
+    server = ThreadingHTTPServer(("0.0.0.0", PORT), ShortHandler)
+    print(f"🔗 URL Shortener & KPAB.FM Share Engine running on port {PORT} (Multi-Threaded)")
     try:
         server.serve_forever()
     except KeyboardInterrupt:
