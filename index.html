@@ -3291,17 +3291,7 @@
     playBtn.addEventListener('touchstart', () => haptic(15), { passive: true });
   </script>
 
-  <!-- ── BUTTERCHURN full-page visualizer (2026-08-13, house: "butterchurn on
-       kpab.fm too" → same night: "should be like a selection") ───────────
-       OPT-IN: the ✦ VIZ pill (always visible; starts the stream if
-       needed) dives straight into
-       fullscreen SWIM; session-only, refresh = clean radio (v4.1: "we
-       dont need two buttons"). Self-contained: talks to #audioEl only
-       through its DOM events, never touches the player code. Lazy — the
-       ~800KB of butterchurn + presets only load on first activation, so
-       everyone else pays nothing. Same-origin /radio.mp3 means WebAudio
-       stays untainted (the CORS trap tv.quickcat.club needed a proxy for).
-       Runs only while enabled AND playing; preset roulette every 30s. -->
+  <!-- Butterchurn full-page visualizer (opt-in, lazy-loaded on activation) -->
   <style>
     #bc-canvas { position: fixed; inset: 0; width: 100%; height: 100%;
       z-index: 0; pointer-events: none; opacity: 0; transition: opacity 1.4s ease; }
