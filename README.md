@@ -1,5 +1,7 @@
 # KPAB.FM — Forkable Pirate Radio Player
 
+![KPAB.FM pirate radio web player broadcasting from Brunswick](screenshots/hero.png)
+
 A modular web player for internet radio stations running [AzuraCast](https://azuracast.com/). No build tools, no frameworks, no dependencies — just static files you can host anywhere.
 
 Fork it. Change `js/config.js`. You have a radio station.
