@@ -36,7 +36,7 @@
       --cyan: #00ffea;
       --magenta: #ff00ff;
       --text: #d8d8dc;
-      --dim: #5a5a66;
+      --dim: #a0a0b4;
       --panel: #0c0c10;
       --border: #1c1c24;
       --safe-top: env(safe-area-inset-top, 0px);
@@ -1791,20 +1791,36 @@
         padding-top: calc(44px + var(--safe-top));
       }
     }
+    .skip-link {
+      position: absolute; left: -9999px; top: 0.75rem; z-index: 9999;
+      background: #ffa412; color: #040406; font-family: 'Share Tech Mono', monospace;
+      font-size: 0.9rem; font-weight: 700; padding: 0.55rem 0.95rem;
+      border-radius: 4px; text-decoration: none;
+    }
+    .skip-link:focus { left: 0.75rem; outline: 2px solid #2bffcc; outline-offset: 2px; }
+    .station-name { margin: 0; }
+    .love-btn, .share-btn { min-width: 36px; min-height: 36px; }
+    .request-close { min-width: 36px; min-height: 36px; }
+    .mutiny-fire { min-height: 38px; }
+    @media (pointer: coarse) {
+      .love-btn, .share-btn, .request-close, .mutiny-fire { min-width: 44px; min-height: 44px; }
+    }
   </style>
 </head>
 <body>
+  <a class="skip-link" href="#main-content">Skip to radio deck</a>
   <div class="container">
     <header class="header">
-      <div class="station-name">KPAB.FM</div>
+      <h1 class="station-name">KPAB.FM</h1>
       <div class="station-subtitle">Broadcasting from Brunswick</div>
       <div class="status-bar">
-        <span class="status-dot"></span>
+        <span class="status-dot" aria-hidden="true"></span>
         <span>LIVE TRANSMISSION</span>
-        <span>&middot;</span>
+        <span aria-hidden="true">&middot;</span>
         <span>PIRATE SIGNAL ACTIVE</span>
       </div>
     </header>
+    <main id="main-content">
 
     <div class="shared-track-banner" id="sharedTrackBanner" style="display:none">
       <div class="shared-banner-header">
@@ -1907,7 +1923,7 @@
           <button class="request-close" id="requestClose" aria-label="Close">&times;</button>
         </div>
         <div class="request-search-wrap">
-          <input type="text" class="request-search" id="requestSearch" placeholder="Search artist, title, album..." autocomplete="off" spellcheck="false">
+          <input type="text" class="request-search" id="requestSearch" aria-label="Search station library by artist, title, or album" placeholder="Search artist, title, album..." autocomplete="off" spellcheck="false">
           <span class="search-icon">&#x2315;</span>
           <span class="search-count" id="searchCount"></span>
         </div>
@@ -1993,8 +2009,8 @@
       <div class="msg-form-wrap" id="msgFormWrap">
         <div class="msg-form" id="msgForm">
           <div class="shout-form-row">
-            <input type="text" id="msgName" placeholder="HANDLE" maxlength="32">
-            <textarea id="msgText" placeholder="leave a signal on the wall..." maxlength="280" rows="2"></textarea>
+            <input type="text" id="msgName" aria-label="Your handle" placeholder="HANDLE" maxlength="32">
+            <textarea id="msgText" aria-label="Leave a signal on the wall" placeholder="leave a signal on the wall..." maxlength="280" rows="2"></textarea>
           </div>
           <button type="button" class="msg-send" id="msgSend" style="width:100%; margin-top:8px; -webkit-tap-highlight-color: transparent; touch-action: manipulation;">TRANSMIT</button>
           <span class="msg-status" id="msgStatus"></span>
@@ -2002,6 +2018,7 @@
       </div>
     </section>
 
+    </main>
     <footer class="footer">
       <span style="color: #444;">source</span> &middot; Pi 5 Node &middot; Software is Politics &amp; Free Palestine
     </footer>

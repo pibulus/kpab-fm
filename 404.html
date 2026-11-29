@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>404 · Dead Air · KPAB.FM</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#040406">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=VT323&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #040406;
+      --surface: #0c0c12;
+      --text: #efe9dc;
+      --dim: #a8a8bc;
+      --amber: #ffa412;
+      --cyan: #2bffcc;
+      --border: rgba(255, 164, 18, 0.36);
+    }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Share Tech Mono', monospace;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      line-height: 1.55;
+    }
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.18) 2px, rgba(0,0,0,0.18) 4px);
+      pointer-events: none;
+      z-index: 10;
+    }
+    .skip-link {
+      position: absolute; left: -9999px; top: 0.75rem; z-index: 20;
+      background: var(--amber); color: #040406;
+      padding: 0.55rem 0.95rem; border-radius: 4px; text-decoration: none; font-weight: 700;
+    }
+    .skip-link:focus { left: 0.75rem; outline: 2px solid #fff; outline-offset: 2px; }
+    main {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 500px;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 6px;
+      padding: 2.25rem 2rem;
+      text-align: center;
+      box-shadow: 0 0 42px rgba(255, 164, 18, 0.08);
+    }
+    .freq {
+      font-family: 'VT323', monospace;
+      font-size: 1.35rem;
+      letter-spacing: 3px;
+      color: var(--amber);
+      margin-bottom: 0.5rem;
+    }
+    h1 {
+      font-family: 'VT323', monospace;
+      font-size: clamp(2.1rem, 8vw, 3.2rem);
+      letter-spacing: 3px;
+      color: var(--cyan);
+      text-shadow: 0 0 12px rgba(43, 255, 204, 0.35);
+      margin-bottom: 0.85rem;
+    }
+    p {
+      color: var(--dim);
+      font-size: 0.96rem;
+      margin-bottom: 1.75rem;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.75rem;
+    }
+    a.btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 0.65rem 1.35rem;
+      border-radius: 4px;
+      text-decoration: none;
+      font-size: 0.95rem;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      transition: transform 0.14s ease, box-shadow 0.2s ease, background 0.2s ease;
+    }
+    a.btn-primary {
+      background: var(--amber);
+      color: #040406;
+      font-weight: 700;
+      border: 1.5px solid var(--amber);
+    }
+    a.btn-secondary {
+      background: transparent;
+      color: var(--cyan);
+      border: 1.5px solid rgba(43, 255, 204, 0.45);
+    }
+    a.btn:hover { transform: translateY(-2px); box-shadow: 0 0 18px rgba(255, 164, 18, 0.28); }
+    a.btn:focus-visible { outline: 2.5px solid var(--cyan); outline-offset: 3px; }
+    @media (prefers-reduced-motion: reduce) {
+      a.btn { transition: none; }
+      a.btn:hover { transform: none; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <main id="main-content">
+    <p class="freq">KPAB.FM · BRUNSWICK PIRATE RADIO</p>
+    <h1>404 // DEAD AIR</h1>
+    <p>No transmitter on this frequency. Tune back to the main dial for the live broadcast.</p>
+    <div class="actions">
+      <a class="btn btn-primary" href="/">Tune back to KPAB.FM</a>
+      <a class="btn btn-secondary" href="https://quickcat.club">Quick Cat Club</a>
+    </div>
+  </main>
+</body>
+</html>
