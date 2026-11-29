@@ -23,6 +23,7 @@ import io
 import re
 import sys
 import time
+import threading
 import random
 import secrets
 import socket
@@ -100,21 +101,34 @@ FONT_VT_PATH = find_font([
     FONT_MONO_PATH
 ])
 
+_STATE_LOCK = threading.Lock()
+
+
+class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+_SAFE_OPENER = urllib.request.build_opener(_NoRedirectHandler)
+
+
 def load_links():
-    if os.path.exists(DATA_FILE):
-        try:
-            with open(DATA_FILE, "r", encoding="utf-8") as f:
-                return json.load(f)
-        except Exception:
-            return {}
-    return {}
+    with _STATE_LOCK:
+        if os.path.exists(DATA_FILE):
+            try:
+                with open(DATA_FILE, "r", encoding="utf-8") as f:
+                    return json.load(f)
+            except Exception:
+                return {}
+        return {}
 
 def save_links(links):
-    os.makedirs(DATA_DIR, exist_ok=True)
-    temp_file = DATA_FILE + ".tmp"
-    with open(temp_file, "w", encoding="utf-8") as f:
-        json.dump(links, f, indent=2, ensure_ascii=False)
-    os.replace(temp_file, DATA_FILE)
+    with _STATE_LOCK:
+        os.makedirs(DATA_DIR, exist_ok=True)
+        temp_file = DATA_FILE + ".tmp"
+        with open(temp_file, "w", encoding="utf-8") as f:
+            json.dump(links, f, indent=2, ensure_ascii=False)
+        os.replace(temp_file, DATA_FILE)
 
 def make_track_slug():
     # 7-character base62 cryptographically random token (unpredictable & non-overwriting)
@@ -122,14 +136,19 @@ def make_track_slug():
 
 def check_rate_limit(ip):
     now = time.time()
-    reqs = IP_REQUESTS.get(ip, [])
-    reqs = [t for t in reqs if now - t < RATE_LIMIT_WINDOW]
-    if len(reqs) >= RATE_LIMIT_MAX:
+    with _STATE_LOCK:
+        if len(IP_REQUESTS) > 4096:
+            stale = [k for k, ts in IP_REQUESTS.items() if not ts or now - ts[-1] >= RATE_LIMIT_WINDOW]
+            for k in stale:
+                IP_REQUESTS.pop(k, None)
+        reqs = IP_REQUESTS.get(ip, [])
+        reqs = [t for t in reqs if now - t < RATE_LIMIT_WINDOW]
+        if len(reqs) >= RATE_LIMIT_MAX:
+            IP_REQUESTS[ip] = reqs
+            return False
+        reqs.append(now)
         IP_REQUESTS[ip] = reqs
-        return False
-    reqs.append(now)
-    IP_REQUESTS[ip] = reqs
-    return True
+        return True
 
 def prune_og_cache():
     try:
@@ -339,7 +358,7 @@ def generate_og_card(title, artist, album="", genre="", art_url="", output_path=
         if is_safe and fetch_url:
             try:
                 req = urllib.request.Request(fetch_url, headers={"User-Agent": "Mozilla/5.0 (PibulusOG/1.0)"})
-                with urllib.request.urlopen(req, timeout=3) as resp:
+                with _SAFE_OPENER.open(req, timeout=3) as resp:
                     raw_data = resp.read(2 * 1024 * 1024)
                     fetched = Image.open(io.BytesIO(raw_data)).convert("RGBA")
                     w_f, h_f = fetched.size
@@ -779,7 +798,16 @@ class ShortHandler(BaseHTTPRequestHandler):
             self.send_json({"error": "Payload too large"}, 413)
             return
 
-        client_ip = self.client_address[0]
+        client_ip = (
+            (self.headers.get("CF-Connecting-IP") or "").strip()
+            or (self.headers.get("X-Real-IP") or "").strip()
+            or (
+                [p.strip() for p in (self.headers.get("X-Forwarded-For") or "").split(",") if p.strip()][-1]
+                if (self.headers.get("X-Forwarded-For") or "").strip()
+                else ""
+            )
+            or self.client_address[0]
+        )
         if not check_rate_limit(client_ip):
             self.send_json({"error": "Rate limit exceeded. Slow down!"}, 429)
             return
